@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { GeistMono } from 'geist/font/mono';
-import { GeistSans } from 'geist/font/sans';
+import { Instrument_Sans, Unbounded } from 'next/font/google';
 import { profile } from '@/data/portfolio';
 import './globals.css';
+
+const display = Unbounded({ subsets: ['latin'], variable: '--font-display' });
+const body = Instrument_Sans({ subsets: ['latin'], variable: '--font-body' });
 
 const title = `${profile.name}, ${profile.title}`;
 
@@ -13,11 +15,11 @@ export const metadata: Metadata = {
   openGraph: { title, description: profile.description, type: 'website' },
 };
 
-export const viewport: Viewport = { themeColor: '#0c0e11', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#1a0f24', colorScheme: 'dark' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>{children}</body>
     </html>
   );
