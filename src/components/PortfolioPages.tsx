@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { pages, profile, type PortfolioPage } from '@/data/portfolio';
+import { pages, profile, type PortfolioPage, type Project } from '@/data/portfolio';
 import CodePanel from './CodePanel';
 import KeyWords from './KeyWords';
 import styles from './portfolio.module.css';
@@ -11,7 +11,31 @@ const contactLinks = [
   { label: 'GitHub', href: profile.github },
 ];
 
-function PageBody({ page }: { page: PortfolioPage }) {
+function ProjectLayer({ project }: { project: Project }) {
+  return (
+    <article
+      id={project.id}
+      data-layer
+      data-months={project.months}
+      data-tint={project.tint}
+      aria-label={project.label}
+      className={styles.layer}
+    >
+      <div className={styles.inner}>
+        <div className={styles.copy}>
+          <p className={styles.meta}>{project.meta}</p>
+          <h2 className={styles.heading}>{project.heading}</h2>
+          <p className={styles.text}>
+            <KeyWords text={project.text} />
+          </p>
+        </div>
+        <CodePanel file={project.code} />
+      </div>
+    </article>
+  );
+}
+
+function PageBody({ page }: { page: Exclude<PortfolioPage, { kind: 'projects' }> }) {
   switch (page.kind) {
     case 'intro':
       return (
@@ -34,19 +58,6 @@ function PageBody({ page }: { page: PortfolioPage }) {
               </a>
               <span className={styles.status}>{profile.status}</span>
             </div>
-          </div>
-          <CodePanel file={page.code} />
-        </>
-      );
-    case 'work':
-      return (
-        <>
-          <div className={styles.copy}>
-            <p className={styles.meta}>{page.meta}</p>
-            <h2 className={styles.heading}>{page.heading}</h2>
-            <p className={styles.text}>
-              <KeyWords text={page.text} />
-            </p>
           </div>
           <CodePanel file={page.code} />
         </>
@@ -99,13 +110,27 @@ function PageBody({ page }: { page: PortfolioPage }) {
 export default function PortfolioPages() {
   return (
     <>
-      {pages.map((page) => (
-        <section key={page.id} id={page.id} data-page aria-label={page.label} className={styles.page}>
-          <div className={styles.inner}>
-            <PageBody page={page} />
-          </div>
-        </section>
-      ))}
+      {pages.map((page) =>
+        page.kind === 'projects' ? (
+          <section
+            key={page.id}
+            id={page.id}
+            data-page
+            aria-label={page.label}
+            className={`${styles.page} ${styles.projects}`}
+          >
+            {page.projects.map((project) => (
+              <ProjectLayer key={project.id} project={project} />
+            ))}
+          </section>
+        ) : (
+          <section key={page.id} id={page.id} data-page aria-label={page.label} className={styles.page}>
+            <div className={styles.inner}>
+              <PageBody page={page} />
+            </div>
+          </section>
+        ),
+      )}
     </>
   );
 }

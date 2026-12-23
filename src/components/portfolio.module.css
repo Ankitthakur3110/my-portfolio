@@ -114,27 +114,141 @@
   cursor: default;
 }
 
-.stops {
-  display: flex;
+.routeArea {
   flex: 1;
-  gap: 8px;
+  min-width: 0;
 }
 
-.stop {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-height: 45px;
-  border-top: 3px solid #3a424d;
+/* The engine sets --at, the rocket's place on the route from 0 to 1. */
+.route {
+  --track: 13px;
+  position: relative;
+  height: 48px;
+  margin: 0 36px;
+}
+
+.route::before,
+.travelled {
+  position: absolute;
+  top: calc(var(--track) - 1px);
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #3a424d;
+  content: '';
+}
+
+.travelled {
+  background: var(--hot);
+  transform: scaleX(var(--at, 0));
+  transform-origin: 0 50%;
+}
+
+/* Groups the projects into one stretch of the route. */
+.projectSpan {
+  position: absolute;
+  top: calc(var(--track) - 9px);
+  height: 18px;
+  margin: 0 -14px;
+  border-radius: 9px;
+  background: #1b2028;
   color: var(--soft);
   font-size: 15px;
   font-weight: 500;
+  text-align: center;
+}
+
+.projectSpan span {
+  position: absolute;
+  top: 23px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.projectSpan[data-active] {
+  background: #252c37;
+}
+
+/* Make way for the project's own name. */
+.projectSpan[data-active] span,
+.route:has(.waypoint:hover, .waypoint:focus-visible) .projectSpan span {
+  visibility: hidden;
+}
+
+.stop {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 48px;
+  padding-top: 26px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.stop::before {
+  position: absolute;
+  top: calc(var(--track) - 6px);
+  left: calc(50% - 6px);
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #6b7583;
+  border-radius: 50%;
+  background: var(--bg);
+  content: '';
+}
+
+.waypoint::before {
+  top: calc(var(--track) - 4px);
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+}
+
+.stop[data-passed]::before {
+  border-color: var(--hot);
+  background: var(--hot);
+}
+
+.stop:hover::before {
+  border-color: var(--ink);
 }
 
 .stop[aria-current='page'] {
-  border-top-color: var(--hot);
   color: var(--ink);
+}
+
+/* A project's name appears when you are there, or point at it. */
+.waypoint span {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.waypoint:hover span,
+.waypoint:focus-visible span,
+.waypoint[aria-current='page'] span {
+  opacity: 1;
+}
+
+.marker {
+  position: absolute;
+  top: calc(var(--track) - 10px);
+  left: calc(var(--at, 0) * 100%);
+  width: 31px;
+  height: 20px;
+  margin-left: -15px;
+  pointer-events: none;
+}
+
+.route[data-back] .marker {
+  transform: scaleX(-1);
 }
 
 /* Announced to screen readers; only shown on small screens. */
@@ -145,6 +259,36 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Projects: plain stacked articles until the engine is ready, then layers in depth. */
+.projects {
+  flex-direction: column;
+  gap: 96px;
+}
+
+.projects .inner {
+  margin: auto;
+}
+
+.app[data-ready] .projects {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.app[data-ready] .layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  box-sizing: border-box;
+  padding: 88px max(6vw, 20px) 116px;
+  overflow: hidden auto;
+  touch-action: pan-y;
+  transform-origin: 50% 42%;
+  visibility: hidden;
 }
 
 /* Page content */
@@ -368,16 +512,39 @@
 }
 
 @media (max-width: 760px) {
-  .stops {
+  .nav {
+    gap: 8px;
+  }
+
+  .route {
+    height: 26px;
+    margin: 0 20px;
+  }
+
+  .stop {
+    min-width: 28px;
+    height: 26px;
+    padding: 0;
+  }
+
+  .stop span,
+  .projectSpan span {
     display: none;
   }
 
   .position {
     position: static;
-    flex: 1;
+    display: block;
     width: auto;
     height: auto;
     clip-path: none;
+    font-size: 15px;
+    line-height: 22px;
     text-align: center;
   }
+}
+
+/* Sideways swipes on a project are handled by the engine. */
+.app[data-ready] .projects .code {
+  touch-action: pan-y;
 }

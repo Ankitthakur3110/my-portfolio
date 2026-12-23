@@ -1,10 +1,10 @@
 import Flight from '@/components/Flight';
 import PortfolioPages from '@/components/PortfolioPages';
-import { pages, profile } from '@/data/portfolio';
+import { profile, stops } from '@/data/portfolio';
 
 export default function Home() {
   return (
-    <Flight name={profile.name} stops={pages.map(({ id, label }) => ({ id, label }))}>
+    <Flight name={profile.name} stops={stops}>
       <PortfolioPages />
     </Flight>
   );

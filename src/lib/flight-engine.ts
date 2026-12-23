@@ -1,5 +1,6 @@
-// Drives everything that moves: sideways paging, the rocket that circles key
-// words, the starfield and the self-typing code. It reads the server-rendered
+// Drives everything that moves: sideways paging, the flight forward through the
+// projects, the rocket that circles key words, the starfield, the route at the
+// bottom and the self-typing code. It reads the server-rendered
 // page through data attributes and never adds content of its own, so the site
 // stays readable without JavaScript.
 
@@ -8,21 +9,31 @@ interface Options {
   scroller: HTMLElement;
   sky: HTMLCanvasElement;
   ship: HTMLCanvasElement;
+  route: HTMLElement;
   onPage: (index: number) => void;
   onMotion: (moving: boolean) => void;
 }
 
-interface Page {
+/** A place the rocket can stop: a whole page, or one project inside the projects page. */
+interface Stop {
+  /** The element that scrolls vertically when its content is tall. */
   el: HTMLElement;
+  /** Which sideways page it is on. */
+  page: number;
+  /** Which project it is, or -1 for an ordinary page. */
+  layer: number;
   words: HTMLElement[];
   lines: HTMLElement[];
   caret: HTMLElement | null;
 }
 
 const FLIGHT_SECONDS = 1.05;
+const EXTRA_PROJECT_SECONDS = 0.3; // for each further project passed in one flight
 const TRAIL_SECONDS = 0.75;
 const TYPE_SPEED = 62; // characters per second
 const STAR_COUNT = 260;
+const STREAK_COUNT = 110;
+const SWIPE_DISTANCE = 45;
 const HEADER_CLEARANCE = 84;
 const NAV_CLEARANCE = 92;
 const TAU = Math.PI * 2;
@@ -40,7 +51,11 @@ const COLORS = {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 export class FlightEngine {
-  private readonly pages: Page[];
+  private readonly pages: HTMLElement[];
+  private readonly stops: Stop[];
+  private readonly layers: HTMLElement[];
+  private readonly planets: { size: number; tint: string }[];
+  private readonly projectPage: number;
   private readonly stars = Array.from({ length: STAR_COUNT }, (_, i) => ({
     x: Math.random(),
     y: Math.random(),
@@ -56,7 +71,11 @@ export class FlightEngine {
   private height = 0;
   private moving = false;
   private current = 0;
-  private flight: { page: number; from: number; to: number; t: number } | null = null;
+  private flight: { stop: number; from: number; to: number; fromDepth: number; toDepth: number; t: number } | null =
+    null;
+  private depth = 0; // how far through the projects we are: 1.5 is between the second and third
+  private depthSpeed = 0;
+  private warp = 0; // total depth travelled, which moves the streaks
   private landedAt = 0;
   private lastScroll = 0;
   private scrollSpeed = 0;
@@ -70,19 +89,39 @@ export class FlightEngine {
   private wheel = { sum: 0, at: 0, size: 0, heldAt: 0 };
 
   constructor(private readonly o: Options) {
-    this.pages = [...o.scroller.querySelectorAll<HTMLElement>('[data-page]')].map((el) => ({
-      el,
-      words: [...el.querySelectorAll<HTMLElement>('[data-word]')],
-      lines: [...el.querySelectorAll<HTMLElement>('[data-line]')],
-      caret: el.querySelector<HTMLElement>('[data-caret]'),
+    this.pages = [...o.scroller.querySelectorAll<HTMLElement>('[data-page]')];
+    this.stops = this.pages.flatMap((pageEl, page) => {
+      const layers = [...pageEl.querySelectorAll<HTMLElement>('[data-layer]')];
+      return (layers.length ? layers : [pageEl]).map((el, i) => ({
+        el,
+        page,
+        layer: layers.length ? i : -1,
+        words: [...el.querySelectorAll<HTMLElement>('[data-word]')],
+        lines: [...el.querySelectorAll<HTMLElement>('[data-line]')],
+        caret: el.querySelector<HTMLElement>('[data-caret]'),
+      }));
+    });
+    const projects = this.stops.filter((stop) => stop.layer >= 0);
+    this.layers = projects.map((stop) => stop.el);
+    this.projectPage = projects[0]?.page ?? -1;
+    const longest = Math.max(1, ...this.layers.map((el) => Number(el.dataset.months)));
+    this.planets = this.layers.map((el) => ({
+      size: 0.42 + 0.36 * Math.sqrt(Number(el.dataset.months) / longest),
+      tint: el.dataset.tint ?? '#222b38',
     }));
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.moving = !reduced.matches;
     this.fit();
-    // A link such as /#skills has already scrolled the browser to that page.
+    // A link such as /#skills opens on that stop.
+    const linked = this.stopFor(window.location.hash);
+    const scrolled = Math.round(o.scroller.scrollLeft / this.width);
+    const first = linked >= 0 ? linked : Math.max(0, this.stops.findIndex((stop) => stop.page === scrolled));
+    o.root.dataset.ready = '';
+    if (this.projectPage >= 0) this.pages[this.projectPage].scrollTop = 0;
+    o.scroller.scrollLeft = this.stops[first].page * this.width;
     this.lastScroll = o.scroller.scrollLeft;
-    this.enter(clamp(Math.round(o.scroller.scrollLeft / this.width) || 0, 0, this.pages.length - 1), false);
+    this.enter(first, false);
     this.setMotion(this.moving);
     this.listen(reduced);
 
@@ -96,25 +135,39 @@ export class FlightEngine {
     this.events.abort();
     this.resize.disconnect();
     this.o.scroller.style.scrollSnapType = '';
+    delete this.o.root.dataset.ready;
+    for (const layer of this.layers) layer.removeAttribute('style');
   }
 
   step(by: number) {
-    this.goTo((this.flight?.page ?? this.current) + by);
+    this.goTo((this.flight?.stop ?? this.current) + by);
   }
 
   goTo(index: number) {
-    const page = clamp(index, 0, this.pages.length - 1);
+    const stop = clamp(index, 0, this.stops.length - 1);
+    const target = this.stops[stop];
     const { scroller } = this.o;
-    const to = page * this.width;
-    if (!this.flight && Math.abs(to - scroller.scrollLeft) < 2) return;
-    if (page !== this.current) this.pages[page].el.scrollTop = 0;
+    const to = target.page * this.width;
+    const sameSpot = Math.abs(to - scroller.scrollLeft) < 2;
+    if (!this.flight && stop === this.current && sameSpot) return;
+    if (stop !== this.current) target.el.scrollTop = 0;
+    if (target.layer >= 0 && !sameSpot && this.stops[this.current].page !== target.page) {
+      this.setDepth(target.layer); // arriving from the side, so show that project at once
+    }
     if (!this.moving) {
       scroller.scrollLeft = to;
-      this.enter(page);
+      this.enter(stop);
       return;
     }
     scroller.style.scrollSnapType = 'none';
-    this.flight = { page, from: scroller.scrollLeft, to, t: 0 };
+    this.flight = {
+      stop,
+      from: scroller.scrollLeft,
+      to,
+      fromDepth: this.depth,
+      toDepth: target.layer >= 0 ? target.layer : this.depth,
+      t: 0,
+    };
   }
 
   setMotion(moving: boolean) {
@@ -126,10 +179,10 @@ export class FlightEngine {
       return;
     }
     if (this.flight) {
-      const { page, to } = this.flight;
+      const { stop, to } = this.flight;
       this.land();
       this.o.scroller.scrollLeft = to;
-      if (page !== this.current) this.enter(page);
+      this.enter(stop);
     }
     this.showStill();
   }
@@ -147,10 +200,19 @@ export class FlightEngine {
       (e) => {
         if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         const hash = (e.target as Element).closest('a')?.getAttribute('href');
-        const index = hash?.startsWith('#') ? this.pages.findIndex((p) => `#${p.el.id}` === hash) : -1;
+        const index = this.stopFor(hash);
         if (index < 0) return;
         e.preventDefault();
         this.goTo(index);
+      },
+      { signal },
+    );
+
+    window.addEventListener(
+      'hashchange',
+      () => {
+        const index = this.stopFor(window.location.hash);
+        if (index >= 0) this.goTo(index);
       },
       { signal },
     );
@@ -169,22 +231,50 @@ export class FlightEngine {
 
     root.addEventListener('wheel', this.onWheel, { signal, passive: false });
 
-    // Covers swipes, keyboard focus and anything else that scrolls natively.
+    // Covers swipes between pages, keyboard focus and anything else that scrolls natively.
     scroller.addEventListener(
       'scroll',
       () => {
-        const index = Math.round(scroller.scrollLeft / this.width);
-        if (index !== this.current && this.pages[index]) this.enter(index);
+        this.updateRoute();
+        if (this.flight) return;
+        const page = Math.round(scroller.scrollLeft / this.width);
+        if (page === this.stops[this.current].page) return;
+        // Coming back from the right lands on the last project, from the left on the first.
+        const onPage = (stop: Stop) => stop.page === page;
+        const index = page > this.stops[this.current].page ? this.stops.findIndex(onPage) : this.stops.findLastIndex(onPage);
+        if (index >= 0) this.enter(index);
       },
       { signal },
     );
 
-    this.pages.forEach((page, p) =>
-      page.words.forEach((el, i) =>
+    // Swipes on a project move through the projects instead of scrolling sideways.
+    const projects = this.pages[this.projectPage];
+    let touch: { x: number; y: number } | null = null;
+    projects?.addEventListener(
+      'touchstart',
+      (e) => {
+        touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+      },
+      { signal, passive: true },
+    );
+    projects?.addEventListener(
+      'touchend',
+      (e) => {
+        if (!touch || this.flight) return;
+        const dx = e.changedTouches[0].clientX - touch.x;
+        const dy = e.changedTouches[0].clientY - touch.y;
+        touch = null;
+        if (Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy) * 1.5) this.step(-Math.sign(dx));
+      },
+      { signal },
+    );
+
+    this.stops.forEach((stop, s) =>
+      stop.words.forEach((el, i) =>
         el.addEventListener(
           'pointerenter',
           () => {
-            if (!this.moving || this.current !== p) return;
+            if (!this.moving || this.current !== s) return;
             this.word = i;
             this.lap = 0;
           },
@@ -194,7 +284,7 @@ export class FlightEngine {
     );
   }
 
-  /** One wheel turn scrolls a tall page to its end first, then flies one page sideways. */
+  /** One wheel turn scrolls a tall page to its end first, then flies on one stop. */
   private onWheel = (e: WheelEvent) => {
     if (e.ctrlKey) return; // pinch zoom
     const vertical = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
@@ -206,7 +296,7 @@ export class FlightEngine {
     w.at = now;
     w.size = Math.abs(delta);
 
-    const { el } = this.pages[this.current];
+    const { el } = this.stops[this.current];
     const room = delta > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop;
     if (!this.flight && vertical && room > 2) {
       w.sum = 0;
@@ -227,7 +317,42 @@ export class FlightEngine {
     }
   };
 
-  // ---- Pages ----
+  // ---- Stops ----
+
+  private stopFor(hash: string | null | undefined) {
+    if (!hash?.startsWith('#')) return -1;
+    if (hash === `#${this.pages[this.projectPage]?.id}`) return this.stops.findIndex((stop) => stop.layer === 0);
+    return this.stops.findIndex((stop) => `#${stop.el.id}` === hash);
+  }
+
+  /** Places every project in depth: later ones are far away, earlier ones have flown past. */
+  private setDepth(depth: number) {
+    this.depth = depth;
+    this.layers.forEach((el, i) => {
+      const ahead = i - depth;
+      const visible = Math.abs(ahead) < 0.98;
+      el.style.visibility = visible ? 'visible' : 'hidden';
+      if (!visible) return;
+      const past = Math.max(0, -ahead);
+      const scale = ahead > 0 ? 1 / (1 + ahead * 5) : 1 + past * 3;
+      el.style.transform = ahead ? `scale(${scale})` : '';
+      el.style.opacity = `${ahead > 0 ? (1 - ahead) ** 1.6 : clamp(1 - past * 2.2, 0, 1)}`;
+    });
+  }
+
+  /** Moves the small rocket along the route at the bottom. */
+  private updateRoute() {
+    const last = this.pages.length - 1;
+    const place = clamp(this.o.scroller.scrollLeft / this.width, 0, last);
+    const stopAt = (page: number) =>
+      this.stops.findIndex((stop) => stop.page === page) + (page === this.projectPage ? this.depth : 0);
+    const page = Math.floor(place);
+    const from = stopAt(page);
+    const at = from + (stopAt(Math.min(page + 1, last)) - from) * (place - page);
+    this.o.route.style.setProperty('--at', `${at / (this.stops.length - 1)}`);
+    const back = this.flight && (this.flight.to < this.flight.from || this.flight.toDepth < this.flight.fromDepth);
+    this.o.route.toggleAttribute('data-back', !!back);
+  }
 
   private fit() {
     this.width = this.o.root.clientWidth || 1;
@@ -241,12 +366,14 @@ export class FlightEngine {
   }
 
   private onResize() {
-    const page = this.flight?.page ?? this.current;
+    const stop = this.flight?.stop ?? this.current;
     if (this.flight) this.land();
     this.fit();
-    this.o.scroller.scrollLeft = page * this.width;
+    this.o.scroller.scrollLeft = this.stops[stop].page * this.width;
     this.lastScroll = this.o.scroller.scrollLeft;
-    if (page !== this.current) this.enter(page);
+    this.setDepth(this.stops[stop].layer >= 0 ? this.stops[stop].layer : this.depth);
+    if (stop !== this.current) this.enter(stop);
+    this.updateRoute();
     if (!this.moving) this.showStill();
   }
 
@@ -255,8 +382,14 @@ export class FlightEngine {
     this.word = 0;
     this.lap = 0;
     this.typed = 0;
+    const { el, page, layer } = this.stops[index];
+    if (!this.flight) {
+      // Away from the projects, wait at the end we would come back to.
+      this.setDepth(layer >= 0 ? layer : page < this.projectPage ? 0 : Math.max(0, this.layers.length - 1));
+      this.updateRoute();
+    }
     this.o.onPage(index);
-    if (updateUrl) window.history.replaceState(null, '', `#${this.pages[index].el.id}`);
+    if (updateUrl) window.history.replaceState(null, '', `#${el.id}`);
     if (this.moving) {
       this.mark(0);
       this.type(0);
@@ -273,13 +406,13 @@ export class FlightEngine {
 
   /** Highlights every word before `upTo`, and part of the one it falls within. */
   private mark(upTo: number) {
-    this.pages[this.current].words.forEach((el, i) => {
+    this.stops[this.current].words.forEach((el, i) => {
       el.style.setProperty('--marked', `${clamp(upTo - i, 0, 1) * 100}%`);
     });
   }
 
   private type(dt: number) {
-    const { lines, caret } = this.pages[this.current];
+    const { lines, caret } = this.stops[this.current];
     if (!lines.length) return;
     this.typed += dt * TYPE_SPEED;
     let left = this.typed;
@@ -304,10 +437,11 @@ export class FlightEngine {
     this.mark(Infinity);
     this.typed = 1e6;
     this.type(0);
-    const r = this.rectOf(this.pages[this.current].words[0]);
+    const r = this.rectOf(this.stops[this.current].words[0]);
     this.rocket = { x: r.x + r.width / 2 + 20, y: r.y - r.height / 2 - 16, vx: 0, vy: 0, angle: -0.7 };
     this.trail = [];
     this.scrollSpeed = 0;
+    this.depthSpeed = 0;
     this.drawSky();
     this.drawShip();
   }
@@ -337,16 +471,29 @@ export class FlightEngine {
   private moveScroll(dt: number) {
     const { scroller } = this.o;
     const { flight } = this;
+    const depthBefore = this.depth;
     if (flight) {
-      flight.t = Math.min(1, flight.t + dt / FLIGHT_SECONDS);
+      const passed = flight.from === flight.to ? Math.abs(flight.toDepth - flight.fromDepth) : 1;
+      const seconds = FLIGHT_SECONDS + EXTRA_PROJECT_SECONDS * Math.max(0, passed - 1);
+      flight.t = Math.min(1, flight.t + dt / seconds);
       const t = flight.t;
       const eased = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
       scroller.scrollLeft = flight.from + (flight.to - flight.from) * eased;
+      if (flight.toDepth !== flight.fromDepth) {
+        this.setDepth(flight.fromDepth + (flight.toDepth - flight.fromDepth) * eased);
+      }
+      if (t >= 0.5 && this.current !== flight.stop) this.enter(flight.stop);
       if (t >= 1) {
         this.land();
-        if (this.current !== flight.page) this.enter(flight.page);
+        const { layer } = this.stops[flight.stop];
+        if (layer < 0) this.setDepth(this.stops[flight.stop].page < this.projectPage ? 0 : Math.max(0, this.layers.length - 1));
       }
+      this.updateRoute();
     }
+    const travelled = flight ? this.depth - depthBefore : 0;
+    if (flight && flight.toDepth !== flight.fromDepth) this.warp += travelled;
+    const speed = flight && flight.toDepth !== flight.fromDepth ? travelled / dt : 0;
+    this.depthSpeed += (speed - this.depthSpeed) * 0.25;
     const scroll = scroller.scrollLeft;
     this.scrollSpeed += ((scroll - this.lastScroll) / dt - this.scrollSpeed) * 0.25;
     this.lastScroll = scroll;
@@ -356,9 +503,10 @@ export class FlightEngine {
   private target(dt: number) {
     const { flight, rocket } = this;
     if (flight && flight.t < 0.62) {
+      if (flight.from === flight.to) return { x: this.width * 0.5, y: this.height * 0.46 };
       return { x: this.width * (flight.to > flight.from ? 0.78 : 0.22), y: this.height * 0.42 };
     }
-    const { words } = this.pages[this.current];
+    const { words } = this.stops[this.current];
     const r = this.rectOf(words[this.word]);
     const rx = r.width / 2 + 26;
     const ry = r.height / 2 + 17;
@@ -430,6 +578,9 @@ export class FlightEngine {
     }
     g.globalAlpha = 1;
 
+    this.drawStreaks(g);
+    this.drawProjectPlanets(g, scroll);
+
     const size = Math.max(w, 700);
     this.drawPlanet(g, w * 0.5 - scroll * 0.55, h + size * 1.02, size * 1.16, '#222b38');
     const toEnd = (this.pages.length - 1) * w - scroll;
@@ -444,6 +595,51 @@ export class FlightEngine {
     }
     g.stroke();
     g.setLineDash([]);
+  }
+
+  /** Light rushing outwards while flying forward through the projects. */
+  private drawStreaks(g: CanvasRenderingContext2D) {
+    const speed = Math.abs(this.depthSpeed);
+    if (speed < 0.05) return;
+    const { width: w, height: h } = this;
+    const reach = Math.hypot(w, h) * 0.65;
+    g.lineWidth = 1.6;
+    for (let i = 0; i < STREAK_COUNT; i++) {
+      const angle = i * 2.39996;
+      const along = (((i * 0.7549 + this.warp * 1.4) % 1) + 1) % 1;
+      const near = along ** 2 * reach + 30;
+      const far = near + along * speed * 60;
+      g.globalAlpha = Math.min(0.75, speed * 0.4) * along;
+      g.beginPath();
+      g.moveTo(w / 2 + Math.cos(angle) * near, h * 0.42 + Math.sin(angle) * near);
+      g.lineTo(w / 2 + Math.cos(angle) * far, h * 0.42 + Math.sin(angle) * far);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  /** One planet per project: the current one is close, the next ones wait in the distance. */
+  private drawProjectPlanets(g: CanvasRenderingContext2D, scroll: number) {
+    const { width: w, height: h } = this;
+    const offset = this.projectPage * w - scroll;
+    if (this.projectPage < 0 || Math.abs(offset) >= w) return;
+    for (let i = this.planets.length - 1; i >= 0; i--) {
+      const { size, tint } = this.planets[i];
+      const ahead = i - this.depth;
+      if (ahead < -0.7) continue;
+      const scale = ahead > 0 ? 1 / (1 + ahead * 6) : 1 - ahead * 6;
+      const from = { x: w * (0.5 + 0.055 * Math.max(0, ahead)), y: h * 0.17 };
+      const home = { x: w * (i % 2 ? 0.26 : 0.76), y: h * 0.62 };
+      g.globalAlpha = clamp(1 + ahead / 0.7, 0, 1);
+      this.drawPlanet(
+        g,
+        offset + from.x + (home.x - from.x) * scale,
+        from.y + (home.y - from.y) * scale,
+        Math.min(w, h) * size * scale,
+        tint,
+      );
+    }
+    g.globalAlpha = 1;
   }
 
   private drawPlanet(g: CanvasRenderingContext2D, x: number, y: number, r: number, light: string) {

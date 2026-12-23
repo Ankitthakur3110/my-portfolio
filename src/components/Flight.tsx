@@ -6,7 +6,7 @@ import styles from './portfolio.module.css';
 
 interface Props {
   name: string;
-  stops: { id: string; label: string }[];
+  stops: { id: string; label: string; project: boolean }[];
   children: React.ReactNode;
 }
 
@@ -24,17 +24,19 @@ export default function Flight({ name, stops, children }: Props) {
   const scroller = useRef<HTMLElement>(null);
   const sky = useRef<HTMLCanvasElement>(null);
   const ship = useRef<HTMLCanvasElement>(null);
+  const route = useRef<HTMLDivElement>(null);
   const engine = useRef<FlightEngine | null>(null);
   const [current, setCurrent] = useState(0);
   const [moving, setMoving] = useState(true);
 
   useEffect(() => {
-    if (!root.current || !scroller.current || !sky.current || !ship.current) return;
+    if (!root.current || !scroller.current || !sky.current || !ship.current || !route.current) return;
     const flight = new FlightEngine({
       root: root.current,
       scroller: scroller.current,
       sky: sky.current,
       ship: ship.current,
+      route: route.current,
       onPage: setCurrent,
       onMotion: setMoving,
     });
@@ -45,6 +47,10 @@ export default function Flight({ name, stops, children }: Props) {
     };
   }, []);
 
+  const last = stops.length - 1;
+  const firstProject = stops.findIndex((stop) => stop.project);
+  const lastProject = stops.findLastIndex((stop) => stop.project);
+  const place = (index: number) => `${(index / last) * 100}%`;
   const position = `${stops[current].label}, ${current + 1} of ${stops.length}`;
 
   return (
@@ -71,20 +77,41 @@ export default function Flight({ name, stops, children }: Props) {
         >
           <Chevron d="M12 4 L6 10 L12 16" />
         </button>
-        <div className={styles.stops}>
-          {stops.map((stop, i) => (
-            <a key={stop.id} href={`#${stop.id}`} aria-current={i === current ? 'page' : undefined} className={styles.stop}>
-              {stop.label}
-            </a>
-          ))}
+        <div className={styles.routeArea}>
+          <div ref={route} className={styles.route}>
+            <div
+              className={styles.projectSpan}
+              data-active={stops[current].project || undefined}
+              style={{ left: place(firstProject), right: place(last - lastProject) }}
+            >
+              <span aria-hidden="true">Projects</span>
+            </div>
+            <div className={styles.travelled} />
+            {stops.map((stop, i) => (
+              <a
+                key={stop.id}
+                href={`#${stop.id}`}
+                aria-current={i === current ? 'page' : undefined}
+                data-passed={i <= current || undefined}
+                className={`${styles.stop} ${stop.project ? styles.waypoint : ''}`}
+                style={{ left: place(i) }}
+              >
+                <span>{stop.label}</span>
+              </a>
+            ))}
+            <svg aria-hidden="true" viewBox="-20 -15 46 30" className={styles.marker}>
+              <path d="M-2 -5 L-19 -14 L-14 -4 L-14 4 L-19 14 L-2 5 Z" fill="#8d99a8" />
+              <path d="M24 0 Q12 -8 -15 -5.5 L-15 5.5 Q12 8 24 0 Z" fill="#f4f7fa" />
+            </svg>
+          </div>
+          <span aria-live="polite" className={styles.position}>
+            {position}
+          </span>
         </div>
-        <span aria-live="polite" className={styles.position}>
-          {position}
-        </span>
         <button
           type="button"
           aria-label="Next page"
-          aria-disabled={current === stops.length - 1}
+          aria-disabled={current === last}
           className={styles.button}
           onClick={() => engine.current?.step(1)}
         >
