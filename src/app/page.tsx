@@ -1,25 +1,17 @@
-import Navbar from '@/components/Navbar';
-import HeroSection from '@/components/HeroSection';
-import AboutSection from '@/components/AboutSection';
-import ExperienceSection from '@/components/ExperienceSection';
-import SkillsSection from '@/components/SkillsSection';
-import AchievementsSection from '@/components/AchievementsSection';
-import EducationSection from '@/components/EducationSection';
-import ContactSection from '@/components/ContactSection';
-import Footer from '@/components/Footer';
+import Flight from '@/components/Flight';
+import PortfolioPages from '@/components/PortfolioPages';
+import { profile, stops } from '@/data/portfolio';
+
+const headerLinks = [
+  { label: 'GitHub', href: profile.github },
+  { label: 'LinkedIn', href: profile.linkedin },
+  { label: 'Email', href: `mailto:${profile.email}` },
+];
 
 export default function Home() {
   return (
-    <main>
-      <Navbar />
-      <HeroSection />
-      <AboutSection />
-      <ExperienceSection />
-      <SkillsSection />
-      <AchievementsSection />
-      <EducationSection />
-      <ContactSection />
-      <Footer />
-    </main>
+    <Flight name={profile.name} links={headerLinks} stops={stops}>
+      <PortfolioPages />
+    </Flight>
   );
 }

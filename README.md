@@ -1,140 +1,42 @@
-# Ankit Thakur — Portfolio
+# Ankit Thakur portfolio
 
-A modern, single-page portfolio built with **Next.js 14**, **Material UI**, and **Framer Motion**.  
-Deployed automatically to **GitHub Pages** via GitHub Actions on every push to `main`.
+A dark, developer-style portfolio built with **Next.js 14** and TypeScript. The pages sit side by side: scrolling flies you from one to the next while a small rocket circles the key words and code types itself out. Projects share one stretch of the route, and scrolling there flies you *forward* from project to project.
 
----
+It has no animation or UI libraries. The motion is one small engine drawing on two canvases.
 
-## ✨ Features
+## Run it
 
-- **Single-page** with smooth-scroll navigation
-- **Framer Motion** animations — scroll-triggered reveals, staggered entries, floating orbs
-- **Material UI** components — fully themed dark mode
-- **Fully responsive** — mobile, tablet, desktop
-- **Static export** — zero server required, perfect for GitHub Pages
-- **Sections**: Hero · About · Experience · Skills · Achievements · Education · Contact
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+
-- npm 9+
-
-### Local Development
+Needs Node.js 20 or later.
 
 ```bash
-# 1. Clone the repo
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
-
-# 2. Install dependencies
 npm install
-
-# 3. Start dev server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open <http://localhost:3110/my-portfolio/>.
 
----
+`npm run build` writes the static site to `out/`.
 
-## 📦 Build & Export
+## Edit the content
 
-```bash
-npm run build
-# Outputs static files to /out directory
-```
+Everything is in `src/data/portfolio.ts`. Wrap a phrase in `[square brackets]` to make it a key word that the rocket circles. Give each page and project at least one key word.
 
----
+Each project also has `months`, which sets the size of its planet, and `tint`, which sets its colour.
 
-## 🌐 Deploy to GitHub Pages
+## How it is organised
 
-### Step 1 — Enable GitHub Pages
+| File | What it does |
+|---|---|
+| `src/data/portfolio.ts` | All text, links and code samples |
+| `src/components/PortfolioPages.tsx` | Lays out each page |
+| `src/components/Flight.tsx` | Header, navigation and canvases |
+| `src/lib/flight-engine.ts` | Paging, project fly-through, rocket, route and typing |
+| `src/components/portfolio.module.css` | Styles; colours are in `src/app/globals.css` |
 
-1. Go to your repo → **Settings** → **Pages**
-2. Under **Source**, select **GitHub Actions**
+## Getting around
 
-### Step 2 — Configure base path (if needed)
+Scroll, swipe, use the left and right arrow keys, or use the bottom bar. Each page and project has its own link, such as `/my-portfolio/#skills` or `/my-portfolio/#blaze`. The pause button at the top right stops all movement, and motion starts off for visitors whose device asks for reduced motion.
 
-If your repo is named anything **other than** `<username>.github.io`, uncomment and update these two lines in `next.config.js`:
+## Deployment
 
-```js
-basePath: '/your-repo-name',
-assetPrefix: '/your-repo-name/',
-```
-
-Replace `your-repo-name` with your actual repo name.
-
-### Step 3 — Push to main
-
-```bash
-git add .
-git commit -m "initial portfolio"
-git push origin main
-```
-
-The GitHub Actions workflow (`.github/workflows/deploy.yml`) will:
-1. Install dependencies
-2. Build and export the static site
-3. Deploy `/out` to GitHub Pages
-
-Your portfolio will be live at:  
-`https://<your-username>.github.io/<your-repo-name>/`
-
----
-
-## 🎨 Customisation
-
-All personal content lives in **one file**:
-
-```
-src/data/portfolio.ts
-```
-
-Update your name, summary, experience, skills, etc. there — everything else updates automatically.
-
-### Changing the theme
-
-Edit `src/theme/theme.ts` to change colours, fonts, or component overrides.
-
----
-
-## 🗂 Project Structure
-
-```
-portfolio/
-├── .github/
-│   └── workflows/
-│       └── deploy.yml        # GitHub Actions CI/CD
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx        # Root layout, fonts, metadata
-│   │   └── page.tsx          # Composes all sections
-│   ├── components/
-│   │   ├── Navbar.tsx
-│   │   ├── HeroSection.tsx
-│   │   ├── AboutSection.tsx
-│   │   ├── ExperienceSection.tsx
-│   │   ├── SkillsSection.tsx
-│   │   ├── AchievementsSection.tsx
-│   │   ├── EducationSection.tsx
-│   │   ├── ContactSection.tsx
-│   │   ├── Footer.tsx
-│   │   ├── SectionWrapper.tsx
-│   │   └── ThemeRegistry.tsx
-│   ├── data/
-│   │   └── portfolio.ts      # ← Edit your content here
-│   └── theme/
-│       └── theme.ts          # MUI theme configuration
-├── next.config.js
-├── package.json
-└── tsconfig.json
-```
-
----
-
-## 📄 License
-
-MIT — free to use and adapt.
+`.github/workflows/nextjs.yml` builds and deploys to GitHub Pages on every push to `master`. If the repository is renamed, update `basePath` and `assetPrefix` in `next.config.js`.

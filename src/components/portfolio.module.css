@@ -1,0 +1,591 @@
+/* Frame */
+.app {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ship {
+  pointer-events: none;
+}
+
+.pages {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.pages::-webkit-scrollbar {
+  display: none;
+}
+
+.pages:focus-visible {
+  outline-offset: -3px;
+}
+
+.page {
+  display: flex;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 100%;
+  padding: 88px max(6vw, 20px) 116px;
+  overflow: hidden auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 40px 72px;
+  width: 100%;
+  max-width: 1280px;
+  margin: auto;
+}
+
+.header,
+.nav {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  /* Same left and right edges as the page content. */
+  padding: 12px max(6vw, 20px, (100% - 1280px) / 2);
+}
+
+.header {
+  top: 0;
+  justify-content: space-between;
+  /* Fades out, so the sky and planets carry on behind it. */
+  background: linear-gradient(var(--bg) 45%, transparent);
+  pointer-events: none;
+}
+
+.nav {
+  bottom: 0;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.headerLinks {
+  display: flex;
+  gap: 8px;
+  margin-right: -15px; /* lines the last icon up with the content edge */
+  pointer-events: auto;
+}
+
+.headerLinks a,
+.headerLinks button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: 500 15px var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.headerLinks a:hover,
+.headerLinks button:hover {
+  color: var(--ink);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 15px var(--sans);
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--soft);
+}
+
+.button[aria-disabled='true'] {
+  color: #5d6673;
+  cursor: default;
+}
+
+.routeArea {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The engine sets --at, the rocket's place on the route from 0 to 1. */
+.route {
+  --track: 13px;
+  position: relative;
+  height: 48px;
+  margin: 0 36px;
+}
+
+.route::before,
+.travelled {
+  position: absolute;
+  top: calc(var(--track) - 1px);
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #3a424d;
+  content: '';
+}
+
+.travelled {
+  background: var(--hot);
+  transform: scaleX(var(--at, 0));
+  transform-origin: 0 50%;
+}
+
+/* Groups the projects into one stretch of the route. */
+.projectSpan {
+  position: absolute;
+  top: calc(var(--track) - 9px);
+  height: 18px;
+  margin: 0 -14px;
+  border-radius: 9px;
+  background: #1b2028;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.projectSpan span {
+  position: absolute;
+  top: 23px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.projectSpan[data-active] {
+  background: #252c37;
+}
+
+/* Make way for the project's own name. */
+.projectSpan[data-active] span,
+.route:has(.waypoint:hover, .waypoint:focus-visible) .projectSpan span {
+  visibility: hidden;
+}
+
+.stop {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 48px;
+  padding-top: 26px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.stop::before {
+  position: absolute;
+  top: calc(var(--track) - 6px);
+  left: calc(50% - 6px);
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #6b7583;
+  border-radius: 50%;
+  background: var(--bg);
+  content: '';
+}
+
+.waypoint::before {
+  top: calc(var(--track) - 4px);
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+}
+
+.stop[data-passed]::before {
+  border-color: var(--hot);
+  background: var(--hot);
+}
+
+.stop:hover::before {
+  border-color: var(--ink);
+}
+
+.stop[aria-current='page'] {
+  color: var(--ink);
+}
+
+/* A project's name appears when you are there, or point at it. */
+.waypoint span {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.waypoint:hover span,
+.waypoint:focus-visible span,
+.waypoint[aria-current='page'] span {
+  opacity: 1;
+}
+
+.marker {
+  position: absolute;
+  top: calc(var(--track) - 10px);
+  left: calc(var(--at, 0) * 100%);
+  width: 31px;
+  height: 20px;
+  margin-left: -15px;
+  pointer-events: none;
+}
+
+.route[data-back] .marker {
+  transform: scaleX(-1);
+}
+
+/* Announced to screen readers; only shown on small screens. */
+.position {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Projects: plain stacked articles until the engine is ready, then layers in depth. */
+.projects {
+  flex-direction: column;
+  gap: 96px;
+}
+
+.projects .inner {
+  margin: auto;
+}
+
+.app[data-ready] .projects {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.app[data-ready] .layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  box-sizing: border-box;
+  padding: 88px max(6vw, 20px) 116px;
+  overflow: hidden auto;
+  touch-action: pan-y;
+  transform-origin: 50% 42%;
+  visibility: hidden;
+}
+
+/* Page content */
+.copy {
+  flex: 1.25 1 480px;
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: clamp(54px, 8.2vw, 124px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.name span {
+  display: block;
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(32px, 3.9vw, 58px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.meta {
+  margin: 0 0 18px;
+  color: var(--soft);
+  font: 15px/1.5 var(--mono);
+}
+
+.text {
+  margin: 28px 0 0;
+  color: var(--text);
+  font-size: clamp(19px, 1.75vw, 26px);
+  line-height: 1.86;
+}
+
+/* The engine grows --marked from 0% to 100% as the rocket circles the word. */
+.word {
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: linear-gradient(var(--select), var(--select)) no-repeat 0 50% / var(--marked, 0%) 100%;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 30px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.primary:hover {
+  background: #fff;
+  color: var(--bg);
+}
+
+.status {
+  color: var(--soft);
+}
+
+.skills {
+  flex: 1.7 1 520px;
+  min-width: 0;
+}
+
+.groups {
+  margin: 26px 0 0;
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+.group dt {
+  flex: 0 0 120px;
+  color: var(--blue);
+  font: 15px/1.7 var(--mono);
+}
+
+.group dd {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.contact {
+  max-width: 900px;
+  min-width: 0;
+}
+
+.question {
+  margin: 0;
+  font-size: clamp(40px, 6.4vw, 96px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.16;
+}
+
+/* Tall letters: a shorter highlight keeps clear of the line above. */
+.question .word {
+  background-position: 0 62%;
+  background-size: var(--marked, 0%) 74%;
+  font-weight: 700;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 36px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 20px;
+  font-weight: 600;
+  text-underline-offset: 6px;
+}
+
+/* Code panel */
+.panel {
+  flex: 1 1 420px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.fileName {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font: 14px/1.4 var(--mono);
+}
+
+.code {
+  position: relative;
+  padding: 18px 0 22px;
+  overflow-x: auto;
+  font: clamp(13px, 1.12vw, 16px) / 1.75 var(--mono);
+}
+
+.row {
+  display: flex;
+}
+
+.lineNumber {
+  flex: 0 0 46px;
+  box-sizing: border-box;
+  padding-right: 16px;
+  color: #7b8491;
+  text-align: right;
+  user-select: none;
+}
+
+.line {
+  white-space: pre;
+}
+
+.caret {
+  position: absolute;
+  width: 0.6em;
+  height: 1.3em;
+  background: var(--ink);
+  opacity: 0;
+}
+
+.comment {
+  color: var(--soft);
+}
+
+.string {
+  color: var(--green);
+}
+
+.keyword {
+  color: var(--hot);
+}
+
+.key {
+  color: var(--blue);
+}
+
+.number {
+  color: var(--gold);
+}
+
+@media (max-width: 760px) {
+  .nav {
+    gap: 8px;
+  }
+
+  .route {
+    height: 26px;
+    margin: 0 20px;
+  }
+
+  .stop {
+    min-width: 28px;
+    height: 26px;
+    padding: 0;
+  }
+
+  .stop span,
+  .projectSpan span {
+    display: none;
+  }
+
+  .position {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font-size: 15px;
+    line-height: 22px;
+    text-align: center;
+  }
+}
+
+/* Sideways swipes on a project are handled by the engine. */
+.app[data-ready] .projects .code {
+  touch-action: pan-y;
+}
+
+/* Phones have room for the name and pause button; the contact page has the links. */
+@media (max-width: 480px) {
+  .headerLinks a {
+    display: none;
+  }
+}

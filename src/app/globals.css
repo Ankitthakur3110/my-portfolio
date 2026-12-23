@@ -1,0 +1,36 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c0e11;
+  --panel: rgba(18, 21, 26, 0.92);
+  --ink: #eceff3;
+  --text: #c9d0d9;
+  --soft: #a3abb6;
+  --line: #2b313a;
+  --blue: #8fbaff;
+  --green: #a5d6a7;
+  --gold: #e6c98f;
+  --hot: #ff8a5c;
+  --select: #24508f;
+  --sans: var(--font-geist-sans), system-ui, sans-serif;
+  --mono: var(--font-geist-mono), Consolas, monospace;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+a {
+  color: inherit;
+}
+
+a:hover {
+  color: var(--hot);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
