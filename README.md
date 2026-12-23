@@ -1,8 +1,8 @@
-# Ankit Thakur portfolio
+# Ankit Thakur portfolio: Core sample
 
-A dark, developer-style portfolio built with **Next.js 14** and TypeScript. The pages sit side by side: scrolling flies you from one to the next while a small rocket circles the key words and code types itself out. Projects share one stretch of the route, and scrolling there flies you *forward* from project to project.
+A dark portfolio that shows a career as a drilled core of rock, built with **Next.js 14** and TypeScript. The newest layer is on top, and each layer is as thick as the time it took. Pick a slab to pull it out, or scroll down through the layers.
 
-It has no animation or UI libraries. The motion is one small engine drawing on two canvases.
+It has no animation or UI libraries. Everything that moves plays once or follows the scroll, and it all stays still for visitors whose device asks for reduced motion.
 
 ## Run it
 
@@ -15,27 +15,20 @@ npm run dev
 
 Open <http://localhost:3110/my-portfolio/>.
 
-`npm run build` writes the static site to `out/`.
+`npm run build` writes the static site to `out/`. It downloads the fonts from Google while building, so it needs an internet connection.
 
 ## Edit the content
 
-Everything is in `src/data/portfolio.ts`. Wrap a phrase in `[square brackets]` to make it a key word that the rocket circles. Give each page and project at least one key word.
-
-Each project also has `months`, which sets the size of its planet, and `tint`, which sets its colour.
-
-## How it is organised
+All text is in `src/data/portfolio.ts`. Each chapter's `months` sets how thick its slab is.
 
 | File | What it does |
 |---|---|
-| `src/data/portfolio.ts` | All text, links and code samples |
-| `src/components/PortfolioPages.tsx` | Lays out each page |
-| `src/components/Flight.tsx` | Header, navigation and canvases |
-| `src/lib/flight-engine.ts` | Paging, project fly-through, rocket, route and typing |
-| `src/components/portfolio.module.css` | Styles; colours are in `src/app/globals.css` |
-
-## Getting around
-
-Scroll, swipe, use the left and right arrow keys, or use the bottom bar. Each page and project has its own link, such as `/my-portfolio/#skills` or `/my-portfolio/#blaze`. The pause button at the top right stops all movement, and motion starts off for visitors whose device asks for reduced motion.
+| `src/data/portfolio.ts` | All text and links |
+| `src/app/page.tsx` | The page, top to bottom |
+| `src/components/strata.ts` | Layer colours and sizes |
+| `src/components/CoreSample.tsx` | The core you can pull apart |
+| `src/components/DepthGauge.tsx` | The small depth gauge on wide screens |
+| `src/components/core.module.css` | Styles and motion |
 
 ## Deployment
 

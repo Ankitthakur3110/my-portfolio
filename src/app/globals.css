@@ -1,25 +1,19 @@
 :root {
   color-scheme: dark;
-  --bg: #0c0e11;
-  --panel: rgba(18, 21, 26, 0.92);
-  --ink: #eceff3;
-  --text: #c9d0d9;
-  --soft: #a3abb6;
-  --line: #2b313a;
-  --blue: #8fbaff;
-  --green: #a5d6a7;
-  --gold: #e6c98f;
-  --hot: #ff8a5c;
-  --select: #24508f;
-  --sans: var(--font-geist-sans), system-ui, sans-serif;
-  --mono: var(--font-geist-mono), Consolas, monospace;
+  --night: #171013;
+  --rock: #2c2629;
+  --ink: #f8ece7;
+  --soft: #dcc8c2;
+  --pink: #ffb3a1;
+  --display: var(--font-display), 'Arial Black', sans-serif;
+  --body: var(--font-body), system-ui, sans-serif;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--night);
   color: var(--ink);
-  font-family: var(--sans);
+  font-family: var(--body);
 }
 
 a {
@@ -27,10 +21,16 @@ a {
 }
 
 a:hover {
-  color: var(--hot);
+  color: var(--pink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 3px solid var(--pink);
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
