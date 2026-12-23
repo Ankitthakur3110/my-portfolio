@@ -1,25 +1,11 @@
-import Navbar from '@/components/Navbar';
-import HeroSection from '@/components/HeroSection';
-import AboutSection from '@/components/AboutSection';
-import ExperienceSection from '@/components/ExperienceSection';
-import SkillsSection from '@/components/SkillsSection';
-import AchievementsSection from '@/components/AchievementsSection';
-import EducationSection from '@/components/EducationSection';
-import ContactSection from '@/components/ContactSection';
-import Footer from '@/components/Footer';
+import Flight from '@/components/Flight';
+import PortfolioPages from '@/components/PortfolioPages';
+import { pages, profile } from '@/data/portfolio';
 
 export default function Home() {
   return (
-    <main>
-      <Navbar />
-      <HeroSection />
-      <AboutSection />
-      <ExperienceSection />
-      <SkillsSection />
-      <AchievementsSection />
-      <EducationSection />
-      <ContactSection />
-      <Footer />
-    </main>
+    <Flight name={profile.name} stops={pages.map(({ id, label }) => ({ id, label }))}>
+      <PortfolioPages />
+    </Flight>
   );
 }
