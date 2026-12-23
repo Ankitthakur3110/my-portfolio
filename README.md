@@ -35,7 +35,7 @@ Each project also has `months`, which sets the size of its planet, and `tint`, w
 
 ## Getting around
 
-Scroll, swipe, use the left and right arrow keys, or use the bottom bar. Each page and project has its own link, such as `/my-portfolio/#skills` or `/my-portfolio/#blaze`. "Pause motion" stops all movement, and motion starts off for visitors whose device asks for reduced motion.
+Scroll, swipe, use the left and right arrow keys, or use the bottom bar. Each page and project has its own link, such as `/my-portfolio/#skills` or `/my-portfolio/#blaze`. The pause button at the top right stops all movement, and motion starts off for visitors whose device asks for reduced motion.
 
 ## Deployment
 

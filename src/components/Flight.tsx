@@ -6,6 +6,7 @@ import styles from './portfolio.module.css';
 
 interface Props {
   name: string;
+  links: { label: string; href: string }[];
   stops: { id: string; label: string; project: boolean }[];
   children: React.ReactNode;
 }
@@ -19,7 +20,7 @@ function Chevron({ d }: { d: string }) {
 }
 
 /** The frame around the pages: sky, rocket, navigation and motion control. */
-export default function Flight({ name, stops, children }: Props) {
+export default function Flight({ name, links, stops, children }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLElement>(null);
   const sky = useRef<HTMLCanvasElement>(null);
@@ -63,9 +64,27 @@ export default function Flight({ name, stops, children }: Props) {
         <a href={`#${stops[0].id}`} className={styles.brand}>
           {name}
         </a>
-        <button type="button" className={styles.button} onClick={() => engine.current?.setMotion(!moving)}>
-          {moving ? 'Pause motion' : 'Play motion'}
-        </button>
+        <div className={styles.headerLinks}>
+          {links.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              {...(link.href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}
+            >
+              {link.label}
+            </a>
+          ))}
+          <button
+            type="button"
+            aria-label={moving ? 'Pause motion' : 'Play motion'}
+            title={moving ? 'Pause motion' : 'Play motion'}
+            onClick={() => engine.current?.setMotion(!moving)}
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+              <path d={moving ? 'M4 3h3.5v12H4zM10.5 3H14v12h-3.5z' : 'M5 2.5 15 9 5 15.5z'} />
+            </svg>
+          </button>
+        </div>
       </header>
       <nav aria-label="Pages" className={styles.nav}>
         <button
