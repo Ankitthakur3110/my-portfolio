@@ -1,6 +1,6 @@
 // Drives everything that moves: sideways paging, the flight forward through the
 // projects, the rocket that circles key words once and parks, the starfield, the route at the
-// bottom and the self-typing code. It reads the server-rendered
+// bottom, the self-typing code and the launch that opens a visit. It reads the server-rendered
 // page through data attributes and never adds content of its own, so the site
 // stays readable without JavaScript.
 
@@ -34,6 +34,13 @@ const TYPE_SPEED = 150; // characters per second
 const STAR_COUNT = 260;
 const STREAK_COUNT = 110;
 const SWIPE_DISTANCE = 45;
+// The launch, in seconds from the start.
+const LIFT_OFF = 0.7;
+const CRUISE = 1.3;
+const ARRIVE = 2.3; // the page appears and the rocket is let go
+const SETTLED = 3.2;
+const CLIMB_SPEED = 3600; // pixels per second at its fastest
+const REPEAT_RATE = 1.55; // how much faster it plays once seen: the page appears after 1.5 seconds
 const HEADER_CLEARANCE = 84;
 const NAV_CLEARANCE = 92;
 const TAU = Math.PI * 2;
@@ -49,6 +56,11 @@ const COLORS = {
 };
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+/** 0 before `from`, 1 after `to`, smooth in between. */
+const ramp = (value: number, from: number, to: number) => {
+  const t = clamp((value - from) / (to - from), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
 export class FlightEngine {
   private readonly pages: HTMLElement[];
@@ -89,6 +101,14 @@ export class FlightEngine {
   private landed = false; // parked and still, engine off
   private typed = 0;
 
+  /** Seconds since the launch began, or null when there is none. */
+  private launch: number | null = null;
+  private launchRate = 1;
+  private climb = 0; // how far up the launch has gone, which moves the stars
+  private climbSpeed = 0;
+  private planetDrop = 0; // how far the planet has sunk below its usual place
+  private shipSize = 1;
+
   private wheel = { sum: 0, at: 0, size: 0, heldAt: 0 };
 
   constructor(private readonly o: Options) {
@@ -125,6 +145,12 @@ export class FlightEngine {
     o.scroller.scrollLeft = this.stops[first].page * this.width;
     this.lastScroll = o.scroller.scrollLeft;
     this.enter(first, false);
+    // Set before the first paint by the script in app/page.tsx.
+    if ('launch' in document.documentElement.dataset) {
+      this.launchRate = document.documentElement.dataset.launch === 'short' ? REPEAT_RATE : 1;
+      if (this.moving && first === 0) this.launch = 0;
+      else this.reveal();
+    }
     this.setMotion(this.moving);
     this.listen(reduced);
 
@@ -194,6 +220,20 @@ export class FlightEngine {
   private listen(reduced: MediaQueryList) {
     const { root, scroller } = this.o;
     const { signal } = this.events;
+
+    // Anything the visitor does during the launch skips it, and does nothing else.
+    for (const type of ['click', 'keydown', 'wheel']) {
+      window.addEventListener(
+        type,
+        (e) => {
+          if (this.launch === null || this.launch >= ARRIVE) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.endLaunch();
+        },
+        { signal, capture: true, passive: false },
+      );
+    }
 
     reduced.addEventListener('change', () => this.setMotion(!reduced.matches), { signal });
 
@@ -471,12 +511,62 @@ export class FlightEngine {
     this.lastTime = now;
     if (!this.moving || dt <= 0) return;
 
-    this.moveScroll(dt);
-    if (!this.flight || this.flight.t > 0.6) this.type(dt);
-    this.steer(dt);
+    if (this.launch !== null) this.flyUp(dt * this.launchRate);
+    if (this.launch === null || this.launch >= ARRIVE) {
+      this.moveScroll(dt);
+      if (!this.flight || this.flight.t > 0.6) this.type(dt);
+      this.steer(dt);
+    }
     this.drawSky();
     this.drawShip();
   };
+
+  // ---- Launch ----
+
+  /** Lift-off from the planet, a rush through the stars, then slowing down into the page. */
+  private flyUp(dt: number) {
+    const t = (this.launch = (this.launch ?? 0) + dt);
+    if (t >= SETTLED) {
+      this.endLaunch();
+      return;
+    }
+    const { width: w, height: h, rocket } = this;
+    const rush = ramp(t, LIFT_OFF, 1.7) * (1 - ramp(t, 1.9, SETTLED));
+    this.climbSpeed = CLIMB_SPEED * rush;
+    this.climb += this.climbSpeed * dt;
+    // One planet falls away, and the one on the page rises to meet us.
+    this.planetDrop = t < 1.9 ? h * 1.1 * ramp(t, LIFT_OFF, 1.7) : h * 1.1 * (1 - ramp(t, 1.9, SETTLED));
+    this.shipSize = 1 + 1.3 * (1 - ramp(t, CRUISE, SETTLED));
+    if (t >= ARRIVE) {
+      this.reveal();
+      return;
+    }
+
+    // Standing on the horizon, then up to the middle of the screen, shaking while it burns.
+    const ground = h - Math.max(w, 700) * 0.14 - 34;
+    const shake = Math.min(1, t / LIFT_OFF) * (1 - ramp(t, 1.7, ARRIVE)) * 2.2;
+    const y = ground + (h * 0.42 - ground) * ramp(t, LIFT_OFF, CRUISE + 0.2);
+    rocket.x = w / 2 + (Math.random() - 0.5) * shake;
+    rocket.y = y + (Math.random() - 0.5) * shake;
+    rocket.angle = -Math.PI / 2;
+    rocket.vx = 0;
+    rocket.vy = -500;
+    this.trail = [];
+  }
+
+  /** Lets the page fade in. */
+  private reveal() {
+    delete document.documentElement.dataset.launch;
+  }
+
+  private endLaunch() {
+    this.launch = null;
+    this.climb = 0;
+    this.climbSpeed = 0;
+    this.planetDrop = 0;
+    this.shipSize = 1;
+    this.reveal();
+  }
 
   private moveScroll(dt: number) {
     const { scroller } = this.o;
@@ -602,12 +692,12 @@ export class FlightEngine {
     const span = w + 300;
     for (const star of this.stars) {
       const x = ((((star.x * span - scroll * star.depth) % span) + span) % span) - 150;
-      const y = star.y * h;
+      const y = (star.y * h + this.climb * star.depth) % h;
       g.globalAlpha = 0.25 + star.depth;
       g.lineWidth = star.size;
       g.beginPath();
       g.moveTo(x, y);
-      g.lineTo(x + this.scrollSpeed * star.depth * 0.05 + 0.01, y);
+      g.lineTo(x + this.scrollSpeed * star.depth * 0.05 + 0.01, y - this.climbSpeed * star.depth * 0.06);
       g.stroke();
     }
     g.globalAlpha = 1;
@@ -616,7 +706,7 @@ export class FlightEngine {
     this.drawProjectPlanets(g, scroll);
 
     const size = Math.max(w, 700);
-    this.drawPlanet(g, w * 0.5 - scroll * 0.55, h + size * 1.02, size * 1.16, '#222b38');
+    this.drawPlanet(g, w * 0.5 - scroll * 0.55, h + size * 1.02 + this.planetDrop, size * 1.16, '#222b38');
     const toEnd = (this.pages.length - 1) * w - scroll;
     this.drawPlanet(g, w * 0.86 + toEnd * 0.55, h * 0.56, Math.min(w * 0.3, h * 0.42), '#39424f');
 
@@ -692,6 +782,26 @@ export class FlightEngine {
     g.stroke();
   }
 
+  /** The long flame of the launch, from white hot at the engine to nothing far below. */
+  private drawPlume(g: CanvasRenderingContext2D) {
+    const { x, y } = this.rocket;
+    const top = y + 14 * this.shipSize;
+    const length = 26 * this.shipSize * ramp(this.launch ?? 0, 0.2, LIFT_OFF) + this.climbSpeed * 0.11;
+    if (length < 1) return;
+    const fade = g.createLinearGradient(0, top, 0, top + length);
+    fade.addColorStop(0, COLORS.exhaustCore);
+    fade.addColorStop(0.12, COLORS.exhaustFresh);
+    fade.addColorStop(0.35, COLORS.exhaust);
+    fade.addColorStop(1, 'rgba(255, 138, 92, 0)');
+    const wide = (5 + Math.random() * 0.8) * this.shipSize;
+    g.fillStyle = fade;
+    g.beginPath();
+    g.moveTo(x - wide, top);
+    g.quadraticCurveTo(x - wide * 1.5, top + length * 0.3, x, top + length);
+    g.quadraticCurveTo(x + wide * 1.5, top + length * 0.3, x + wide, top);
+    g.fill();
+  }
+
   private drawShip() {
     const g = this.o.ship.getContext('2d');
     if (!g) return;
@@ -703,13 +813,15 @@ export class FlightEngine {
       const fresh = 1 - trail[i].age / TRAIL_SECONDS;
       g.globalAlpha = fresh ** 2 * 0.8;
       g.strokeStyle = fresh > 0.8 ? COLORS.exhaustFresh : COLORS.exhaust;
-      g.lineWidth = 0.5 + fresh * 4.5;
+      g.lineWidth = (0.5 + fresh * 4.5) * this.shipSize;
       g.beginPath();
       g.moveTo(trail[i - 1].x - scroll, trail[i - 1].y);
       g.lineTo(trail[i].x - scroll, trail[i].y);
       g.stroke();
     }
     g.globalAlpha = 1;
+
+    if (this.launch !== null && this.launch < ARRIVE) this.drawPlume(g);
 
     const shape = (color: string, path: string, outline = false) => {
       const p = new Path2D(path);
@@ -720,12 +832,12 @@ export class FlightEngine {
     g.save();
     g.translate(rocket.x, rocket.y);
     g.rotate(rocket.angle);
-    g.scale(0.88, 0.88);
+    g.scale(0.88 * this.shipSize, 0.88 * this.shipSize);
     g.strokeStyle = COLORS.bg;
     g.lineWidth = 2;
     g.lineJoin = 'round';
-    if (this.moving && !this.landed) {
-      const flame = 11 + Math.random() * 7;
+    if (this.moving && !this.landed && !(this.launch !== null && this.launch < LIFT_OFF * 0.35)) {
+      const flame = (11 + Math.random() * 7) * (1 + Math.min(1, this.climbSpeed / 1200));
       shape(COLORS.exhaust, `M-15 -4 Q${-18 - flame} 0 -15 4 Z`);
       shape(COLORS.exhaustCore, `M-15 -2 Q${-16 - flame / 2} 0 -15 2 Z`);
     }

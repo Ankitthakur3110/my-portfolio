@@ -1,8 +1,11 @@
 import { Fragment } from 'react';
+import Image from 'next/image';
+import photo from '@/assets/ankit.webp';
 import { pages, profile, type PortfolioPage, type Project } from '@/data/portfolio';
 import CodePanel from './CodePanel';
 import CopyButton from './CopyButton';
 import KeyWords from './KeyWords';
+import HowBuilt from './HowBuilt';
 import styles from './portfolio.module.css';
 
 const contactLinks = [
@@ -29,7 +32,7 @@ function ProjectLayer({ project }: { project: Project }) {
             <KeyWords text={project.text} />
           </p>
         </div>
-        <CodePanel file={project.code} />
+        <HowBuilt project={project} />
       </div>
     </article>
   );
@@ -68,35 +71,48 @@ function PageBody({ page }: { page: Exclude<PortfolioPage, { kind: 'projects' }>
       );
     case 'skills':
       return (
+        <div className={styles.skills}>
+          <h2 className={styles.heading}>{page.heading}</h2>
+          <dl className={styles.groups}>
+            {page.groups.map((group) => (
+              <div key={group.name} className={styles.group}>
+                <dt>{group.name}</dt>
+                <dd>
+                  <KeyWords text={group.items.join(', ')} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      );
+    case 'about':
+      return (
         <>
-          <div className={styles.skills}>
+          <div className={styles.about}>
             <h2 className={styles.heading}>{page.heading}</h2>
-            <dl className={styles.groups}>
-              {page.groups.map((group) => (
-                <div key={group.name} className={styles.group}>
-                  <dt>{group.name}</dt>
-                  <dd>
-                    <KeyWords text={group.items.join(', ')} />
-                  </dd>
+            <p className={styles.text}>
+              <KeyWords text={page.text} />
+            </p>
+            <div className={styles.facts}>
+              {page.facts.map((group) => (
+                <div key={group.heading}>
+                  <h3 className={styles.subheading}>{group.heading}</h3>
+                  <ul className={styles.awards}>
+                    {group.items.map((item) => (
+                      <li key={item.title}>
+                        <strong>
+                          <KeyWords text={item.title} />
+                        </strong>{' '}
+                        {item.detail}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ))}
-            </dl>
-          </div>
-          <div className={styles.side}>
-            <div>
-              <h3 className={styles.subheading}>{page.recognition.heading}</h3>
-              <ul className={styles.awards}>
-                {page.recognition.items.map((item) => (
-                  <li key={item.title}>
-                    <strong>
-                      <KeyWords text={item.title} />
-                    </strong>{' '}
-                    {item.detail}
-                  </li>
-                ))}
-              </ul>
             </div>
-            <CodePanel file={page.code} />
+          </div>
+          <div className={styles.portrait}>
+            <Image src={photo} alt={`Portrait of ${profile.name}`} />
           </div>
         </>
       );
@@ -152,7 +168,7 @@ export default function PortfolioPages() {
             id={page.id}
             data-page
             aria-label={page.label}
-            className={`${styles.page} ${page.kind === 'intro' ? styles.intro : ''}`}
+            className={`${styles.page} ${page.kind === 'intro' ? styles.intro : ''} ${page.kind === 'about' ? styles.aboutPage : ''}`}
           >
             <div className={styles.inner}>
               <PageBody page={page} />
