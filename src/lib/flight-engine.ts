@@ -1,5 +1,5 @@
 // Drives everything that moves: sideways paging, the flight forward through the
-// projects, the rocket that circles key words, the starfield, the route at the
+// projects, the rocket that circles key words once and parks, the starfield, the route at the
 // bottom and the self-typing code. It reads the server-rendered
 // page through data attributes and never adds content of its own, so the site
 // stays readable without JavaScript.
@@ -30,7 +30,7 @@ interface Stop {
 const FLIGHT_SECONDS = 1.05;
 const EXTRA_PROJECT_SECONDS = 0.3; // for each further project passed in one flight
 const TRAIL_SECONDS = 0.75;
-const TYPE_SPEED = 62; // characters per second
+const TYPE_SPEED = 150; // characters per second
 const STAR_COUNT = 260;
 const STREAK_COUNT = 110;
 const SWIPE_DISTANCE = 45;
@@ -84,6 +84,9 @@ export class FlightEngine {
   private trail: { x: number; y: number; age: number }[] = [];
   private word = 0;
   private lap = 0; // how far round the current word, 0 to 1
+  private finished = false; // every key word here has been circled, so all stay highlighted
+  private parked = false;
+  private landed = false; // parked and still, engine off
   private typed = 0;
 
   private wheel = { sum: 0, at: 0, size: 0, heldAt: 0 };
@@ -174,8 +177,7 @@ export class FlightEngine {
     this.moving = moving;
     this.o.onMotion(moving);
     if (moving) {
-      this.word = 0;
-      this.lap = 0;
+      this.restartWords();
       return;
     }
     if (this.flight) {
@@ -217,7 +219,8 @@ export class FlightEngine {
       { signal },
     );
 
-    root.addEventListener(
+    // On the window, so the keys work before anything on the page has focus.
+    window.addEventListener(
       'keydown',
       (e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -277,6 +280,7 @@ export class FlightEngine {
             if (!this.moving || this.current !== s) return;
             this.word = i;
             this.lap = 0;
+            this.parked = false;
           },
           { signal },
         ),
@@ -379,8 +383,7 @@ export class FlightEngine {
 
   private enter(index: number, updateUrl = true) {
     this.current = index;
-    this.word = 0;
-    this.lap = 0;
+    this.restartWords();
     this.typed = 0;
     const { el, page, layer } = this.stops[index];
     if (!this.flight) {
@@ -404,10 +407,17 @@ export class FlightEngine {
     this.o.scroller.style.scrollSnapType = '';
   }
 
+  private restartWords() {
+    this.word = 0;
+    this.lap = 0;
+    this.finished = false;
+    this.parked = false;
+  }
+
   /** Highlights every word before `upTo`, and part of the one it falls within. */
   private mark(upTo: number) {
     this.stops[this.current].words.forEach((el, i) => {
-      el.style.setProperty('--marked', `${clamp(upTo - i, 0, 1) * 100}%`);
+      el.style.setProperty('--marked', `${this.finished ? 100 : clamp(upTo - i, 0, 1) * 100}%`);
     });
   }
 
@@ -428,7 +438,7 @@ export class FlightEngine {
     const { line, part } = active;
     caret.style.left = `${line.offsetLeft + (line.textContent?.trim() ? line.offsetWidth * part : 0) + 2}px`;
     caret.style.top = `${line.offsetTop + line.offsetHeight * 0.13}px`;
-    const blink = left > 0 && Math.floor(this.typed / 34) % 2;
+    const blink = left > 0 && Math.floor(this.typed / 82) % 2;
     caret.style.opacity = blink ? '0' : '0.85';
   }
 
@@ -506,6 +516,7 @@ export class FlightEngine {
       if (flight.from === flight.to) return { x: this.width * 0.5, y: this.height * 0.46 };
       return { x: this.width * (flight.to > flight.from ? 0.78 : 0.22), y: this.height * 0.42 };
     }
+    if (this.parked) return this.parkingSpot();
     const { words } = this.stops[this.current];
     const r = this.rectOf(words[this.word]);
     const rx = r.width / 2 + 26;
@@ -516,13 +527,33 @@ export class FlightEngine {
     this.mark(this.word + this.lap);
     if (this.lap >= 1.08) {
       this.lap = 0;
-      this.word = (this.word + 1) % words.length;
-      if (this.word === 0) this.mark(0);
+      // After the last word, or a pointed-at word later on, go and park.
+      if (this.finished || this.word === words.length - 1) {
+        this.finished = true;
+        this.parked = true;
+        this.mark(Infinity);
+      } else {
+        this.word += 1;
+      }
     }
     return {
       x: r.x + Math.cos(angle) * rx,
       y: clamp(r.y + Math.sin(angle) * ry, HEADER_CLEARANCE, this.height - NAV_CLEARANCE),
     };
+  }
+
+  /** On top of the code panel, or beside the end of the content when there is no panel. */
+  private parkingSpot() {
+    const { el } = this.stops[this.current];
+    const panel = el.querySelector('figure');
+    const onPanel = !!panel && panel.offsetHeight > 0;
+    const r = this.rectOf(onPanel ? panel : (el.firstElementChild as HTMLElement));
+    const x = r.x + r.width / 2 - 44;
+    const y = onPanel ? r.y - r.height / 2 - 13 : r.y + r.height / 2 - 8;
+    // When its spot is scrolled out of view, wait off screen rather than on top of the text.
+    if (y < 56) return { x, y: -60 };
+    if (y > this.height - NAV_CLEARANCE) return { x, y: this.height + 60 };
+    return { x, y };
   }
 
   private steer(dt: number) {
@@ -540,13 +571,16 @@ export class FlightEngine {
       rocket.y += rocket.vy * h;
     }
     const headingX = rocket.vx + this.scrollSpeed * 0.6;
-    if (Math.hypot(headingX, rocket.vy) > 30) {
-      const turn = Math.atan2(rocket.vy, headingX) - rocket.angle;
-      rocket.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 14);
+    const flying = Math.hypot(headingX, rocket.vy) > 30;
+    this.landed = this.parked && !flying && Math.hypot(target.x - rocket.x, target.y - rocket.y) < 6;
+    if (flying || this.landed) {
+      const turn = (this.landed ? 0 : Math.atan2(rocket.vy, headingX)) - rocket.angle;
+      rocket.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * (this.landed ? 6 : 14));
     }
     // Trail points stay fixed to the page, so they stretch out during a flight.
     for (const point of this.trail) point.age += dt;
     this.trail = this.trail.filter((point) => point.age < TRAIL_SECONDS);
+    if (this.landed) return;
     this.trail.push({
       x: rocket.x - Math.cos(rocket.angle) * 17 + this.lastScroll,
       y: rocket.y - Math.sin(rocket.angle) * 17,
@@ -690,7 +724,7 @@ export class FlightEngine {
     g.strokeStyle = COLORS.bg;
     g.lineWidth = 2;
     g.lineJoin = 'round';
-    if (this.moving) {
+    if (this.moving && !this.landed) {
       const flame = 11 + Math.random() * 7;
       shape(COLORS.exhaust, `M-15 -4 Q${-18 - flame} 0 -15 4 Z`);
       shape(COLORS.exhaustCore, `M-15 -2 Q${-16 - flame / 2} 0 -15 2 Z`);

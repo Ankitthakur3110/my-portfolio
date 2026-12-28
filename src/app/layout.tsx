@@ -7,10 +7,13 @@ import './globals.css';
 const title = `${profile.name}, ${profile.title}`;
 
 export const metadata: Metadata = {
+  // Only the origin: Next.js adds the /my-portfolio base path to image addresses itself.
+  metadataBase: new URL(new URL(profile.site).origin),
   title,
   description: profile.description,
   keywords: ['React', 'Next.js', 'TypeScript', 'Full Stack', 'Frontend Developer', profile.name],
-  openGraph: { title, description: profile.description, type: 'website' },
+  openGraph: { title, description: profile.description, type: 'website', url: profile.site },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = { themeColor: '#0c0e11', colorScheme: 'dark' };
