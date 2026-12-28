@@ -1,11 +1,11 @@
 import { Fragment } from 'react';
 import { pages, profile, type PortfolioPage, type Project } from '@/data/portfolio';
 import CodePanel from './CodePanel';
+import CopyButton from './CopyButton';
 import KeyWords from './KeyWords';
 import styles from './portfolio.module.css';
 
 const contactLinks = [
-  { label: 'Email me', href: `mailto:${profile.email}` },
   { label: profile.phone, href: `tel:${profile.phone.replace(/\s/g, '')}` },
   { label: 'LinkedIn', href: profile.linkedin },
   { label: 'GitHub', href: profile.github },
@@ -82,7 +82,22 @@ function PageBody({ page }: { page: Exclude<PortfolioPage, { kind: 'projects' }>
               ))}
             </dl>
           </div>
-          <CodePanel file={page.code} />
+          <div className={styles.side}>
+            <div>
+              <h3 className={styles.subheading}>{page.recognition.heading}</h3>
+              <ul className={styles.awards}>
+                {page.recognition.items.map((item) => (
+                  <li key={item.title}>
+                    <strong>
+                      <KeyWords text={item.title} />
+                    </strong>{' '}
+                    {item.detail}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <CodePanel file={page.code} />
+          </div>
         </>
       );
     case 'contact':
@@ -94,6 +109,10 @@ function PageBody({ page }: { page: Exclude<PortfolioPage, { kind: 'projects' }>
           <p className={styles.text}>
             <KeyWords text={page.text} />
           </p>
+          <div className={styles.email}>
+            <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            <CopyButton text={profile.email} label="Copy email address" />
+          </div>
           <ul className={styles.links}>
             {contactLinks.map((link) => (
               <li key={link.label}>
