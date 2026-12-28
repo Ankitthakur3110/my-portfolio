@@ -3,9 +3,9 @@
 
 export const profile = {
   name: 'Ankit Thakur',
-  title: 'Senior Software Developer',
+  title: 'Software Developer',
   description:
-    'Senior software developer in Indore, India, with 6+ years of experience building scalable web applications with React, Next.js and TypeScript.',
+    'Software developer in Indore, India, with 6+ years of experience building scalable web applications with React, Next.js and TypeScript.',
   status: 'Available for opportunities',
   email: 'ankitthakur3110@gmail.com',
   phone: '+91 8602378248',
@@ -52,7 +52,9 @@ export interface ProjectsPage extends BasePage {
 export interface SkillsPage extends BasePage {
   kind: 'skills';
   heading: string;
+  /** Strongest first in each group. */
   groups: { name: string; items: string[] }[];
+  recognition: { heading: string; items: { title: string; detail: string }[] };
   code: CodeFile;
 }
 
@@ -69,7 +71,7 @@ export const pages: PortfolioPage[] = [
     kind: 'intro',
     id: 'intro',
     label: 'Intro',
-    text: 'I [lead 8 frontend developers] on a trading platform used by [10,000+ people], and made it [30–40% faster]. I work in [React], [Next.js] and [TypeScript].',
+    text: 'I build web platforms end to end: [React and TypeScript] interfaces, [Node.js APIs] and [serverless AWS] backends. I [lead a team of 8] on a trading platform for [10,000+ people].',
     code: {
       name: 'ankit.ts',
       source: `export const ankit = {
@@ -77,10 +79,11 @@ export const pages: PortfolioPage[] = [
   base: "Indore, India",
   experience: "6+ years",
   built: {
-    trading: "3 modules shipped",
-    education: "10,000+ users",
-    cloud: "40+ enterprise clients",
+    trading: "frontend architecture",
+    education: "frontend + backend APIs",
+    cloud: "end to end, serverless",
   },
+  speed: "up 30–40%",
   defects: "down 20–25%",
   recognition: "5+ Spot Awards",
 };`,
@@ -162,10 +165,10 @@ export const speed = [
         id: 'horizon',
         months: 5,
         tint: '#4a361c',
-        label: 'EHG',
+        label: 'Horizon',
         meta: 'Blazeclan Technologies, Jun to Oct 2020',
         heading: 'Education Horizon Group',
-        text: 'I built [role-based dashboards] in [React and TypeScript] for [assignments, attendance and grading], and tuned them with [lazy loading], code splitting and memoization.',
+        text: 'An education platform where I built [role-based dashboards] in [React and TypeScript], then sped them up with [lazy loading], code splitting and memoization.',
         code: {
           name: 'horizon.ts',
           source: `export const dashboards = {
@@ -177,13 +180,7 @@ export const speed = [
     "grading",
     "notifications",
   ],
-};
-
-export const speed = [
-  "lazy loading",
-  "code splitting",
-  "memoization",
-];`,
+};`,
         },
       },
     ],
@@ -194,7 +191,7 @@ export const speed = [
     label: 'Skills',
     heading: 'Skills',
     groups: [
-      { name: 'Languages', items: ['JavaScript (ES6+)', '[TypeScript]', 'HTML5', 'CSS3'] },
+      { name: 'Languages', items: ['[TypeScript]', 'JavaScript (ES6+)', 'HTML5', 'CSS3'] },
       {
         name: 'Frontend',
         items: ['[React.js]', '[Next.js]', 'Redux Toolkit', 'React Query', 'Framer Motion', 'Vite', 'Storybook'],
@@ -208,22 +205,23 @@ export const speed = [
         name: 'Cloud, AWS',
         items: ['[AWS Lambda]', 'API Gateway', 'S3', 'SQS', 'Cognito', 'EC2', 'CloudFormation', 'Serverless'],
       },
-      { name: 'Testing', items: ['Jest', 'React Testing Library', '[Cypress]'] },
-      { name: 'Tools', items: ['Git', 'GitHub', '[Docker]', 'Jenkins', 'Jira', 'Postman', 'Figma', 'Webpack'] },
+      { name: 'Testing', items: ['[Cypress]', 'Jest', 'React Testing Library'] },
+      { name: 'Tools', items: ['[Docker]', 'Git', 'GitHub', 'Jenkins', 'Jira', 'Postman', 'Figma', 'Webpack'] },
     ],
+    recognition: {
+      heading: 'Recognition at Infosys',
+      items: [
+        { title: '[5+ Spot Awards]', detail: 'for performance and delivery' },
+        { title: 'Best Performer', detail: 'multiple times, monthly and quarterly' },
+        { title: 'Promoted', detail: 'to Senior Associate Consultant' },
+      ],
+    },
     code: {
-      name: 'background.md',
-      source: `# Recognition at Infosys
-5+ Spot Awards for performance
-Best Performer, multiple times
-Promoted to Senior Associate
-Consultant
-
-# Education
-B.E., Information Technology
+      name: 'education.md',
+      source: `B.E., Information Technology
 Acropolis Institute of Technology
 and Research (RGPV), Indore
-August 2016 to June 2020
+Aug 2016 to Jun 2020
 CGPA 7.68 out of 10`,
     },
   },
