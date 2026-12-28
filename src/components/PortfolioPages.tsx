@@ -49,11 +49,15 @@ function PageBody({ page }: { page: Exclude<PortfolioPage, { kind: 'projects' }>
                 </Fragment>
               ))}
             </h1>
+            <p className={styles.role}>{profile.title}</p>
             <p className={styles.text}>
               <KeyWords text={page.text} />
             </p>
             <div className={styles.actions}>
-              <a href="#contact" className={styles.primary}>
+              <a href="#projects" className={styles.primary}>
+                See my work
+              </a>
+              <a href="#contact" className={styles.secondary}>
                 Get in touch
               </a>
               <span className={styles.status}>{profile.status}</span>
@@ -124,7 +128,13 @@ export default function PortfolioPages() {
             ))}
           </section>
         ) : (
-          <section key={page.id} id={page.id} data-page aria-label={page.label} className={styles.page}>
+          <section
+            key={page.id}
+            id={page.id}
+            data-page
+            aria-label={page.label}
+            className={`${styles.page} ${page.kind === 'intro' ? styles.intro : ''}`}
+          >
             <div className={styles.inner}>
               <PageBody page={page} />
             </div>

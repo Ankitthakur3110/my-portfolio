@@ -11,6 +11,8 @@ export const profile = {
   phone: '+91 8602378248',
   linkedin: 'https://linkedin.com/in/ankit-thakur-4b4bb2160',
   github: 'https://github.com/ankitthakur3110',
+  /** Where the site is published. Shared links need full addresses. */
+  site: 'https://ankitthakur3110.github.io/my-portfolio/',
 };
 
 export interface CodeFile {
@@ -67,19 +69,20 @@ export const pages: PortfolioPage[] = [
     kind: 'intro',
     id: 'intro',
     label: 'Intro',
-    text: 'Senior software developer. I build [scalable frontend systems] with [React], [Next.js] and [TypeScript], and I [lead a team of 8].',
+    text: 'I [lead 8 frontend developers] on a trading platform used by [10,000+ people], and made it [30–40% faster]. I work in [React], [Next.js] and [TypeScript].',
     code: {
       name: 'ankit.ts',
       source: `export const ankit = {
-  role: "Senior Software Developer",
   company: "Infosys",
   base: "Indore, India",
   experience: "6+ years",
-  stack: [
-    "React", "Next.js", "TypeScript",
-  ],
-  leads: 8,
-  available: true,
+  built: {
+    trading: "3 modules shipped",
+    education: "10,000+ users",
+    cloud: "40+ enterprise clients",
+  },
+  defects: "down 20–25%",
+  recognition: "5+ Spot Awards",
 };`,
     },
   },
@@ -93,9 +96,9 @@ export const pages: PortfolioPage[] = [
         months: 36,
         tint: '#4a2430',
         label: 'Trading',
-        meta: 'Infosys, January 2024 to now',
+        meta: 'Infosys, Jan 2024 to now. Promoted to Team Lead',
         heading: 'Equity and funds order management',
-        text: 'I [lead 8 frontend developers] on a BOFA trading platform used by [10,000+ people]. I set its [frontend architecture], made it [30–40% faster] and cut production defects by [20–25%].',
+        text: 'I designed the [frontend architecture] of a BOFA trading platform, shipped [3 modules end to end] and now lead the fourth, [mutual funds]. My team of 8 made it [30–40% faster] for [10,000+ people] and cut production defects by [20–25%].',
         code: {
           name: 'trading-platform.ts',
           source: `export const modules = {
@@ -110,11 +113,6 @@ export const speed = [
   "lazy loading",
   "code splitting",
   "optimized rendering",
-];
-
-export const quality = [
-  "coding standards",
-  "code reviews",
 ];`,
         },
       },
@@ -123,25 +121,18 @@ export const quality = [
         months: 15,
         tint: '#33284d',
         label: 'Xperimentor',
-        meta: 'Infosys, October 2022 to December 2023',
+        meta: 'Infosys, Oct 2022 to Dec 2023',
         heading: 'Xperimentor, an education platform',
-        text: 'I built full-stack features for [10,000+ users]: quizzes, course management, [dashboards] and [real-time communication]. My [reusable components] cut development effort by [20–30%].',
+        text: 'I worked [full stack] on a platform for [10,000+ users]. I designed and built the [backend APIs] for sign-in, user management and content delivery, and my [reusable components] cut development effort by [20–30%].',
         code: {
           name: 'xperimentor.ts',
-          source: `export const frontend = [
+          source: `export const features = [
   "quizzes",
   "course management",
   "dashboards",
   "real-time communication",
-];
-
-export const api = [
-  "authentication",
-  "user management",
-  "content delivery",
-];
-
-export const analytics = true;`,
+  "analytics",
+];`,
         },
       },
       {
@@ -149,22 +140,21 @@ export const analytics = true;`,
         months: 25,
         tint: '#1b4045',
         label: 'Blaze CMP',
-        meta: 'Blazeclan Technologies, October 2020 to October 2022',
+        meta: 'Blazeclan Technologies, Oct 2020 to Oct 2022',
         heading: 'Blaze CMP, multi\u2011cloud management',
-        text: 'I [owned it end to end]: one platform joining monitoring and ticketing for [40+ enterprise clients], [150+ cloud accounts] and 2,000–3,000 active users, on a [serverless] backend with [ETL pipelines].',
+        text: 'Companies use it to monitor their cloud accounts and handle tickets in one place. I [owned it end to end] for [40+ enterprise clients] and [2,000–3,000 users], with a [React and TypeScript] interface on a [serverless] backend.',
         code: {
           name: 'blaze-cmp.ts',
-          source: `export const platform = {
-  clients: "40+",
-  cloudAccounts: "150+",
-  activeUsers: "2,000–3,000",
-};
-
-export const built = {
-  ui: ["dashboards", "alerting",
-       "consolidated reports"],
+          source: `export const built = {
+  interface: [
+    "dashboards",
+    "alerting",
+    "consolidated reports",
+  ],
   backend: "serverless APIs",
-  data: "real-time + historical",
+  data: "ETL pipelines",
+  analytics: "live + historical",
+  cloudAccounts: "150+",
 };`,
         },
       },
@@ -173,7 +163,7 @@ export const built = {
         months: 5,
         tint: '#4a361c',
         label: 'EHG',
-        meta: 'Blazeclan Technologies, June to October 2020',
+        meta: 'Blazeclan Technologies, Jun to Oct 2020',
         heading: 'Education Horizon Group',
         text: 'I built [role-based dashboards] in [React and TypeScript] for [assignments, attendance and grading], and tuned them with [lazy loading], code splitting and memoization.',
         code: {
