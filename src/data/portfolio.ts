@@ -32,15 +32,26 @@ export interface IntroPage extends BasePage {
   code: CodeFile;
 }
 
+/** How a project was made: its parts in order, then the story. */
+export interface Built {
+  /** `mine` marks the parts Ankit worked on. */
+  parts: { name: string; detail: string; mine: boolean }[];
+  problem: string;
+  did: string;
+  changed: string;
+}
+
 export interface Project extends BasePage {
   meta: string;
   heading: string;
   text: string;
-  code: CodeFile;
   /** Length of the project. Sets the size of its planet. */
   months: number;
   /** Colour of its planet. Keep it dark, since text sits on top. */
   tint: string;
+  /** A light relative of the tint, for its diagram. */
+  accent: string;
+  built: Built;
 }
 
 /** Shown one at a time: scrolling flies forward from project to project. */
@@ -54,8 +65,13 @@ export interface SkillsPage extends BasePage {
   heading: string;
   /** Strongest first in each group. */
   groups: { name: string; items: string[] }[];
-  recognition: { heading: string; items: { title: string; detail: string }[] };
-  code: CodeFile;
+}
+
+export interface AboutPage extends BasePage {
+  kind: 'about';
+  heading: string;
+  text: string;
+  facts: { heading: string; items: { title: string; detail: string }[] }[];
 }
 
 export interface ContactPage extends BasePage {
@@ -64,28 +80,24 @@ export interface ContactPage extends BasePage {
   text: string;
 }
 
-export type PortfolioPage = IntroPage | ProjectsPage | SkillsPage | ContactPage;
+export type PortfolioPage = IntroPage | ProjectsPage | SkillsPage | AboutPage | ContactPage;
 
 export const pages: PortfolioPage[] = [
   {
     kind: 'intro',
     id: 'intro',
     label: 'Intro',
-    text: 'I build web platforms end to end: [React and TypeScript] interfaces, [Node.js APIs] and [serverless AWS] backends. I [lead a team of 8] on a trading platform for [10,000+ people].',
+    text: 'I build web platforms end to end: [React and TypeScript] screens, [Node.js APIs] and [serverless AWS] behind them. Today I [lead a team of 8].',
     code: {
       name: 'ankit.ts',
       source: `export const ankit = {
   company: "Infosys",
   base: "Indore, India",
   experience: "6+ years",
-  built: {
-    trading: "frontend architecture",
-    education: "frontend + backend APIs",
-    cloud: "end to end, serverless",
-  },
-  speed: "up 30–40%",
-  defects: "down 20–25%",
+  built: ["trading", "education",
+          "cloud management"],
   recognition: "5+ Spot Awards",
+  available: true,
 };`,
     },
   },
@@ -98,90 +110,85 @@ export const pages: PortfolioPage[] = [
         id: 'trading',
         months: 36,
         tint: '#4a2430',
+        accent: '#f2a3a8',
+        built: {
+          parts: [
+            { name: 'Shared components', detail: 'one structure for all', mine: true },
+            { name: 'State patterns', detail: 'the same in every module', mine: true },
+            { name: 'Four modules', detail: 'equity, options, funds', mine: true },
+            { name: 'Loaded on demand', detail: 'only what is needed', mine: true },
+          ],
+          problem: 'It had to grow module by module without slowing down.',
+          did: 'Set the structure first, then loaded code only when needed.',
+          changed: '30–40% faster, 20–25% fewer defects, three modules live.',
+        },
         label: 'Trading',
         meta: 'Infosys, Jan 2024 to now. Promoted to Team Lead',
         heading: 'Equity and funds order management',
-        text: 'I designed the [frontend architecture] of a BOFA trading platform, shipped [3 modules end to end] and now lead the fourth, [mutual funds]. My team of 8 made it [30–40% faster] for [10,000+ people] and cut production defects by [20–25%].',
-        code: {
-          name: 'trading-platform.ts',
-          source: `export const modules = {
-  internationalEquity: "shipped",
-  domesticEquity: "shipped",
-  optionsTrading: "shipped",
-  mutualFunds: "in progress",
-};
-
-// where the 30–40% came from
-export const speed = [
-  "lazy loading",
-  "code splitting",
-  "optimized rendering",
-];`,
-        },
+        text: 'An order platform for [10,000+ people]. I designed its [frontend architecture] and now [lead the team].',
       },
       {
         id: 'xperimentor',
         months: 15,
         tint: '#33284d',
+        accent: '#bba8f2',
+        built: {
+          parts: [
+            { name: 'Learners', detail: '10,000+ users', mine: false },
+            { name: 'Screens', detail: 'quizzes, courses, dashboards', mine: true },
+            { name: 'APIs', detail: 'sign-in, users, content', mine: true },
+            { name: 'Live features', detail: 'communication, analytics', mine: true },
+          ],
+          problem: 'Courses, quizzes and live features had to work as one.',
+          did: 'Built reusable screens, and APIs for sign-in, users and content.',
+          changed: 'Reusable parts cut development effort by 20–30%.',
+        },
         label: 'Xperimentor',
         meta: 'Infosys, Oct 2022 to Dec 2023',
         heading: 'Xperimentor, an education platform',
-        text: 'I worked [full stack] on a platform for [10,000+ users]. I designed and built the [backend APIs] for sign-in, user management and content delivery, and my [reusable components] cut development effort by [20–30%].',
-        code: {
-          name: 'xperimentor.ts',
-          source: `export const features = [
-  "quizzes",
-  "course management",
-  "dashboards",
-  "real-time communication",
-  "analytics",
-];`,
-        },
+        text: 'A learning platform where I worked [full stack], from the [quiz screens] to the [APIs] behind them.',
       },
       {
         id: 'blaze',
         months: 25,
         tint: '#1b4045',
+        accent: '#7fcfd6',
+        built: {
+          parts: [
+            { name: 'Cloud accounts', detail: '150+ connected', mine: false },
+            { name: 'Data pipelines', detail: 'live and historical', mine: true },
+            { name: 'Serverless APIs', detail: 'monitoring and tickets', mine: true },
+            { name: 'React app', detail: 'dashboards, alerts, reports', mine: true },
+          ],
+          problem: 'Companies needed monitoring and tickets together.',
+          did: 'Joined both in one React app on serverless APIs.',
+          changed: '40+ enterprise clients and 2,000–3,000 users on one platform.',
+        },
         label: 'Blaze CMP',
         meta: 'Blazeclan Technologies, Oct 2020 to Oct 2022',
         heading: 'Blaze CMP, multi\u2011cloud management',
-        text: 'Companies use it to monitor their cloud accounts and handle tickets in one place. I [owned it end to end] for [40+ enterprise clients] and [2,000–3,000 users], with a [React and TypeScript] interface on a [serverless] backend.',
-        code: {
-          name: 'blaze-cmp.ts',
-          source: `export const built = {
-  interface: [
-    "dashboards",
-    "alerting",
-    "consolidated reports",
-  ],
-  backend: "serverless APIs",
-  data: "ETL pipelines",
-  analytics: "live + historical",
-  cloudAccounts: "150+",
-};`,
-        },
+        text: 'Cloud monitoring and tickets [in one place]. I [owned it end to end], from screens to data.',
       },
       {
         id: 'horizon',
         months: 5,
         tint: '#4a361c',
+        accent: '#e6c98f',
+        built: {
+          parts: [
+            { name: 'Everyone signs in', detail: 'one platform', mine: false },
+            { name: 'Dashboards by role', detail: 'each sees their own', mine: true },
+            { name: 'Shared components', detail: 'Ant Design', mine: true },
+            { name: 'Loaded on demand', detail: 'split page by page', mine: true },
+          ],
+          problem: 'Each role needs something different from the same platform.',
+          did: 'Built a dashboard for each role from shared components.',
+          changed: 'Attendance, grading and assignments all work the same way.',
+        },
         label: 'Horizon',
         meta: 'Blazeclan Technologies, Jun to Oct 2020',
         heading: 'Education Horizon Group',
-        text: 'An education platform where I built [role-based dashboards] in [React and TypeScript], then sped them up with [lazy loading], code splitting and memoization.',
-        code: {
-          name: 'horizon.ts',
-          source: `export const dashboards = {
-  access: "role-based",
-  components: "Ant Design",
-  covers: [
-    "assignments",
-    "attendance",
-    "grading",
-    "notifications",
-  ],
-};`,
-        },
+        text: 'One platform that [changes with your role]. I built its [dashboards] in [React and TypeScript].',
       },
     ],
   },
@@ -191,12 +198,12 @@ export const speed = [
     label: 'Skills',
     heading: 'Skills',
     groups: [
-      { name: 'Languages', items: ['[TypeScript]', 'JavaScript (ES6+)', 'HTML5', 'CSS3'] },
+      { name: 'Languages', items: ['[TypeScript]', 'JavaScript (ES6+)'] },
       {
         name: 'Frontend',
         items: ['[React.js]', '[Next.js]', 'Redux Toolkit', 'React Query', 'Framer Motion', 'Vite', 'Storybook'],
       },
-      { name: 'Styling', items: ['Tailwind CSS', 'Material UI', 'Bootstrap', 'SCSS'] },
+      { name: 'Styling', items: ['Tailwind CSS', 'Material UI', 'SCSS'] },
       {
         name: 'Backend',
         items: ['[Node.js]', 'Express.js', 'REST APIs', 'GraphQL', 'MongoDB', 'JWT', 'Microservices'],
@@ -206,31 +213,41 @@ export const speed = [
         items: ['[AWS Lambda]', 'API Gateway', 'S3', 'SQS', 'Cognito', 'EC2', 'CloudFormation', 'Serverless'],
       },
       { name: 'Testing', items: ['[Cypress]', 'Jest', 'React Testing Library'] },
-      { name: 'Tools', items: ['[Docker]', 'Git', 'GitHub', 'Jenkins', 'Jira', 'Postman', 'Figma', 'Webpack'] },
+      { name: 'Tools', items: ['[Docker]', 'Jenkins', 'Webpack', 'Figma'] },
     ],
-    recognition: {
-      heading: 'Recognition at Infosys',
-      items: [
-        { title: '[5+ Spot Awards]', detail: 'for performance and delivery' },
-        { title: 'Best Performer', detail: 'multiple times, monthly and quarterly' },
-        { title: 'Promoted', detail: 'to Senior Associate Consultant' },
-      ],
-    },
-    code: {
-      name: 'education.md',
-      source: `B.E., Information Technology
-Acropolis Institute of Technology
-and Research (RGPV), Indore
-Aug 2016 to Jun 2020
-CGPA 7.68 out of 10`,
-    },
+  },
+  {
+    kind: 'about',
+    id: 'about',
+    label: 'About',
+    heading: 'About me',
+    text: 'I started at Blazeclan in 2020, building [cloud software]. Today I am a [team lead] at Infosys.',
+    facts: [
+      {
+        heading: 'Recognition at Infosys',
+        items: [
+          { title: '[5+ Spot Awards]', detail: 'for performance and delivery' },
+          { title: 'Best Performer', detail: 'multiple times, monthly and quarterly' },
+          { title: 'Promoted', detail: 'to Senior Associate Consultant' },
+        ],
+      },
+      {
+        heading: 'Education',
+        items: [
+          {
+            title: 'B.E., Information Technology',
+            detail: 'Acropolis Institute of Technology and Research (RGPV), Indore, 2016 to 2020',
+          },
+        ],
+      },
+    ],
   },
   {
     kind: 'contact',
     id: 'contact',
     label: 'Contact',
-    heading: 'Hiring for a [frontend-heavy] role?',
-    text: 'I am open to [full-time roles]. Based in [Indore, India].',
+    heading: 'Have something to [build]?',
+    text: 'Open to [full-time roles]. Based in [Indore, India].',
   },
 ];
 

@@ -55,7 +55,7 @@ export default function Flight({ name, links, stops, children }: Props) {
   const position = `${stops[current].label}, ${current + 1} of ${stops.length}`;
 
   return (
-    <div ref={root} className={styles.app}>
+    <div ref={root} data-paused={!moving || undefined} className={styles.app}>
       <canvas ref={sky} aria-hidden="true" className={styles.canvas} />
       <main ref={scroller} tabIndex={0} aria-label="Portfolio pages, left to right" className={styles.pages}>
         {children}
@@ -138,6 +138,10 @@ export default function Flight({ name, links, stops, children }: Props) {
         </button>
       </nav>
       <canvas ref={ship} aria-hidden="true" className={`${styles.canvas} ${styles.ship}`} />
+      {/* Any click or key skips the launch. This says so. */}
+      <button type="button" className={styles.skip}>
+        Skip intro
+      </button>
     </div>
   );
 }

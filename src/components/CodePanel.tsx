@@ -23,7 +23,6 @@ function highlight(line: string) {
 }
 
 export default function CodePanel({ file }: { file: CodeFile }) {
-  const plain = file.name.endsWith('.md');
   return (
     <figure className={styles.panel}>
       <figcaption className={styles.fileName}>{file.name}</figcaption>
@@ -34,7 +33,7 @@ export default function CodePanel({ file }: { file: CodeFile }) {
               {i + 1}
             </span>
             <span data-line className={styles.line}>
-              {line ? (plain ? line : highlight(line)) : ' '}
+              {line ? highlight(line) : ' '}
             </span>
           </div>
         ))}

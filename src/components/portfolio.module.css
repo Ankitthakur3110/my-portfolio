@@ -17,6 +17,50 @@
   pointer-events: none;
 }
 
+.skip {
+  display: none;
+}
+
+/* The page waits out of sight until the launch arrives. If the script never gets that far, it
+   appears by itself. */
+.pages,
+.header,
+.nav {
+  transition:
+    opacity 0.7s,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:global(html[data-launch]) :is(.pages, .header, .nav) {
+  opacity: 0;
+  pointer-events: none;
+  animation: give-up 0s 8s forwards;
+}
+
+:global(html[data-launch]) .pages {
+  transform: scale(0.94);
+}
+
+:global(html[data-launch]) .skip {
+  position: absolute;
+  right: max(6vw, 20px);
+  bottom: 22px;
+  display: block;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: 500 15px var(--sans);
+  cursor: pointer;
+}
+
+@keyframes give-up {
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .pages {
   position: absolute;
   inset: 0;
@@ -320,6 +364,7 @@
   box-sizing: border-box;
   padding: 88px max(6vw, 20px) 116px;
   overflow: hidden auto;
+  scroll-padding: 80px 0 108px; /* keeps whatever gets focus clear of the bars */
   touch-action: pan-y;
   transform-origin: 50% 42%;
   visibility: hidden;
@@ -465,18 +510,6 @@
   line-height: 1.6;
 }
 
-.side {
-  display: flex;
-  flex: 1 1 380px;
-  flex-direction: column;
-  gap: 40px;
-  min-width: 0;
-}
-
-.side .panel {
-  flex: none;
-}
-
 .subheading {
   margin: 0 0 10px;
   color: var(--blue);
@@ -502,6 +535,55 @@
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+.about {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 26px 40px;
+  margin-top: 30px;
+}
+
+/* A cut-out photo standing on the bottom bar, in front of a planet of its own. */
+.aboutPage .inner {
+  flex-wrap: nowrap;
+}
+
+.portrait {
+  position: relative;
+  flex: none;
+  align-self: flex-end;
+  width: min(36vw, (100vh - 170px) * 0.667, 480px);
+  margin: 0 2vw -44px 0;
+}
+
+.portrait::before {
+  position: absolute;
+  top: 6%;
+  left: -14%;
+  box-sizing: border-box;
+  width: 128%;
+  aspect-ratio: 1;
+  border: 1px solid #64748b;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 12%, #55657d, #263040 48%, #12161c 85%);
+  content: '';
+  mask-image: linear-gradient(#000 45%, transparent 88%);
+}
+
+.portrait img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(#000 66%, transparent 90%), linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+  mask-composite: intersect;
+  clip-path: inset(0 0 3%); /* rounding can leave a line of the last pixels */
 }
 
 .contact {
@@ -628,6 +710,10 @@
   white-space: pre;
 }
 
+.layer .copy {
+  flex: 1 1 380px;
+}
+
 .caret {
   position: absolute;
   width: 0.6em;
@@ -657,6 +743,19 @@
 }
 
 @media (max-width: 760px) {
+  .aboutPage .inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .portrait {
+    order: -1;
+    align-self: center;
+    width: min(52vw, 260px);
+    margin: 0 0 12px;
+  }
+
   /* Pages scroll here, so text must not show through behind the name. */
   .header {
     background: linear-gradient(var(--bg) 82%, transparent);
@@ -728,21 +827,16 @@
   }
 
   .group {
-    padding: 6px 0;
+    padding: 8px 0;
   }
 
   .group dt,
   .group dd {
-    font-size: 15px;
     line-height: 1.5;
   }
 
   .intro .actions {
     margin-top: 18px;
-  }
-
-  .side {
-    gap: 30px;
   }
 
   .awards li {
@@ -754,11 +848,6 @@
   .awards strong {
     font-size: 18px;
   }
-}
-
-/* Sideways swipes on a project are handled by the engine. */
-.app[data-ready] .projects .code {
-  touch-action: pan-y;
 }
 
 /* Phones have room for two links; email is on the contact page. */
